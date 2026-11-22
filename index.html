@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a78d6' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M3 3v16a2 2 0 0 0 2 2h16'/%3E%3Cpath d='M18 17V9'/%3E%3Cpath d='M13 17V5'/%3E%3Cpath d='M8 17v-3'/%3E%3C/svg%3E" />
+    <title>Dashboard Laptop + IT</title>
+    <script>
+      // Đặt giao diện sáng/tối trước khi vẽ để tránh nháy màn hình
+      try {
+        var t = localStorage.getItem('giao-dien')
+        if (t !== 'dark' && t !== 'light') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+        document.documentElement.setAttribute('data-theme', t)
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <noscript>
+      <div style="max-width: 520px; margin: 15vh auto; padding: 24px; font: 15px/1.55 system-ui, sans-serif">
+        <h1 style="font-size: 19px">Không xem được ở chế độ xem trước</h1>
+        Dashboard cần được mở bằng trình duyệt (Chrome, Edge, Safari) có bật JavaScript.
+      </div>
+    </noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

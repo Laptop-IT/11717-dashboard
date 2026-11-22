@@ -1,0 +1,32 @@
+{
+  "name": "11717-dashboard",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "du-lieu-mau": "python -I scripts/tao_du_lieu_mau.py && python -I scripts/xu_ly_du_lieu.py --nguon du-lieu-mau --bo-nho-tam .bo-nho-tam-mau --json-ra public/data/du-lieu-mau.json --html-ra demo/dashboard-mau.html --du-lieu-mau",
+    "cap-nhat": "python -I scripts/xu_ly_du_lieu.py --cau-hinh cau-hinh.json",
+    "kiem-tra": "python -I scripts/kiem_tra_bao_mat.py"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.77.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "recharts": "^3.11.0",
+    "tailwind-merge": "^3.7.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.3.5",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  }
+}

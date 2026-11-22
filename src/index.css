@@ -1,0 +1,159 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+/* Màu dùng chung với bản HTML một file (html/dashboard.html) */
+:root {
+  color-scheme: light;
+  --bg: #f9f9f7;
+  --surface: #fcfcfb;
+  --surface-2: #f3f2ee;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --muted: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --border: rgba(11, 11, 11, 0.1);
+  --hover: rgba(11, 11, 11, 0.045);
+  --s1: #2a78d6;
+  --s2: #eb6834;
+  --s3: #1baf7a;
+  --s4: #eda100;
+  --other: #b9b7af;
+  --prev: #9a988f;
+  --area: rgba(42, 120, 214, 0.12);
+  --good: #006300;
+  --bad: #d03b3b;
+  --accent: #2a78d6;
+  --sk1: #ecebe6;
+  --sk2: #f6f5f1;
+  --h0: #efeee9;
+  --h1: #cde2fb;
+  --h2: #86b6ef;
+  --h3: #3987e5;
+  --h4: #1c5cab;
+  --h5: #0d366b;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #0d0d0d;
+    --surface: #1a1a19;
+    --surface-2: #232321;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255, 255, 255, 0.1);
+    --hover: rgba(255, 255, 255, 0.06);
+    --s1: #3987e5;
+    --s2: #d95926;
+    --s3: #199e70;
+    --s4: #c98500;
+    --other: #5f5e5a;
+    --prev: #77756e;
+    --area: rgba(57, 135, 229, 0.18);
+    --good: #0ca30c;
+    --bad: #e66767;
+    --accent: #3987e5;
+    --sk1: #242422;
+    --sk2: #2e2e2b;
+    --h0: #232321;
+    --h1: #184f95;
+    --h2: #256abf;
+    --h3: #3987e5;
+    --h4: #86b6ef;
+    --h5: #cde2fb;
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0d0d0d;
+  --surface: #1a1a19;
+  --surface-2: #232321;
+  --ink: #f0efec;
+  --ink-2: #c3c2b7;
+  --grid: #2c2c2a;
+  --axis: #383835;
+  --border: rgba(255, 255, 255, 0.1);
+  --hover: rgba(255, 255, 255, 0.06);
+  --s1: #3987e5;
+  --s2: #d95926;
+  --s3: #199e70;
+  --s4: #c98500;
+  --other: #5f5e5a;
+  --prev: #77756e;
+  --area: rgba(57, 135, 229, 0.18);
+  --good: #0ca30c;
+  --bad: #e66767;
+  --accent: #3987e5;
+  --sk1: #242422;
+  --sk2: #2e2e2b;
+  --h0: #232321;
+  --h1: #184f95;
+  --h2: #256abf;
+  --h3: #3987e5;
+  --h4: #86b6ef;
+  --h5: #cde2fb;
+}
+
+@theme inline {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-muted: var(--muted);
+  --color-line: var(--border);
+  --color-hover: var(--hover);
+  --color-accent: var(--accent);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --color-axis: var(--axis);
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+}
+body {
+  font-size: 14px;
+  line-height: 1.5;
+}
+section {
+  scroll-margin-top: 76px;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.skeleton {
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--sk1) 25%, var(--sk2) 50%, var(--sk1) 75%);
+  background-size: 200% 100%;
+  animation: sk 1.2s ease-in-out infinite;
+}
+@keyframes sk {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+.recharts-wrapper,
+.recharts-surface {
+  outline: none;
+}
+.recharts-cartesian-axis-tick text {
+  fill: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}

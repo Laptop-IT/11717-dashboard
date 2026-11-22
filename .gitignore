@@ -155,3 +155,48 @@ vite.config.ts.timestamp-*
 .nx/cache
 .nx/workspace-data
 .nx/migrate-runs
+
+# =====================================================================
+# BẢO VỆ DỮ LIỆU THẬT – KHÔNG BAO GIỜ ĐƯA LÊN GITHUB
+# (Dữ liệu thật nên nằm NGOÀI thư mục này. Các luật dưới đây là lớp
+#  bảo vệ thứ hai, phòng khi có file lỡ bị chép vào đây.)
+# =====================================================================
+
+# Cấu hình trên máy (chứa đường dẫn tới dữ liệu thật)
+cau-hinh.json
+
+# Mọi file Excel, ở bất kỳ đâu trong repo
+*.xlsx
+*.xls
+*.xlsm
+*.xlsb
+~$*
+
+# Mọi file CSV/JSON dữ liệu, trừ dữ liệu MẪU
+*.csv
+!du-lieu-mau/*.csv
+
+# Thư mục có thể chứa dữ liệu thật hoặc file tạo ra từ dữ liệu thật
+du-lieu-that/
+Dữ liệu thật/
+dau-ra/
+dashboard-that/
+.bo-nho-tam/
+.bo-nho-tam-mau/
+*.that.json
+*.that.html
+*-that.html
+*-that.json
+
+# Ảnh chụp màn hình (có thể chụp phải số liệu thật)
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.gif
+*.bmp
+anh-chup/
+!public/icons/*.png
+
+# Cấu hình riêng của Claude Code trên máy
+.claude/
