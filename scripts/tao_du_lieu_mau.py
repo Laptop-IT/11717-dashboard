@@ -88,7 +88,7 @@ def tao_cua_hang(r):
         ma = str(10000 + i * 37)
         li = r.choices(range(len(LOAI_SHOP)), [1, 3, 4, 4])[0]
         ds.append(dict(ma=ma, ten=f"{ma} - CỬA HÀNG MẪU {i + 1:03d}", kv=KHU_VUC[kv], vung=f"Vùng mẫu {kv * 3 + i % 3 + 1:02d}",
-                       tinh=f"Tỉnh mẫu {kv + 1:02d}", loai=LOAI_SHOP[li],
+                       tinh=f"Tỉnh mẫu {kv * 3 + i % 3 + 1:02d}", loai=LOAI_SHOP[li],
                        trong_so=[4.0, 2.2, 1.3, 0.8][li] * r.uniform(0.5, 1.5),
                        xu_huong=r.uniform(-0.35, 0.45)))  # cửa hàng tăng / giảm theo thời gian
     return ds

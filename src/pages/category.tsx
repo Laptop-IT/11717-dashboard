@@ -17,7 +17,17 @@ const OPT: [ChiSo, string][] = [
   ['soLuong', 'Số lượng'],
 ]
 const hopLe = (d: MucCoCau) => d.ten !== 'Chưa phân loại' && d.ten !== 'Khác'
-const RONG: ChiTietNhom = { kpi: { doanhThu: 0, soLuong: 0, laiGop: 0, giaBanTB: null, tyLeLaiGop: null }, kpiKyTruoc: null, thuongHieu: [], kichThuoc: [] }
+const RONG: ChiTietNhom = {
+  kpi: { doanhThu: 0, soLuong: 0, laiGop: 0, soDon: 0, giaBanTB: null, tyLeLaiGop: null, tyLeTraGop: null, tyLeOnline: null },
+  kpiKyTruoc: null,
+  chuoi: [],
+  thuongHieu: [],
+  kichThuoc: [],
+  khuVuc: [],
+  kenh: [],
+  thanhToan: [],
+  sieuThi: [],
+}
 
 export function CategoryPage({
   data,

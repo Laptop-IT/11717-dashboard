@@ -4,11 +4,10 @@ import { MAU, type TipProps, type TipRow } from '@/components/charts'
 import { useFloatTip } from '@/components/float-tip'
 import { EmptyState, Skeleton, Swatch, TooltipBox } from '@/components/ui'
 import { THU_NGAN, THU_T2, ngayStr, thangChuaDu, type NgayXH, type XuHuong } from '@/lib/analytics'
-import { nf, ngay, ngayNgan, pt, so, tien } from '@/lib/format'
+import { ngay, ngayNgan, pt, ptDau, so, tien } from '@/lib/format'
 import type { XuHuongThang } from '@/lib/types'
 
 const LineSw = ({ color }: { color: string }) => <i className="inline-block w-4" style={{ borderTop: `2px solid ${color}` }} />
-const ptDau = (r: number) => `${r > 0 ? '+' : ''}${nf(1).format(r * 100)}%`
 
 // ------------------------------------------------------------ doanh thu theo tháng – mỗi năm một đường
 export function MultiYearChart({ xh }: { xh: XuHuong }) {
@@ -26,13 +25,22 @@ export function MultiYearChart({ xh }: { xh: XuHuong }) {
     })
     return r
   })
+  // tháng chưa đủ ngày: các năm trước so cùng khoảng ngày 1–dd để công bằng
+  const dd = xh.cuoi.dd
+  const cungKy = (y: number, m: number) => xh.ngay.reduce((s, x) => (x.y === y && x.m === m && x.dd <= dd ? s + x.dt : s), 0)
   const Tip = ({ active, payload }: TipProps) => {
     if (!active || !payload?.length) return null
     const r = payload[0].payload
-    const rows: TipRow[] = nam.map((y, k) => ({ key: String(y), label: `Năm ${y}`, value: r[`r${y}`] == null ? '–' : tien(r[`r${y}`]), swatch: <LineSw color={MAU[k]} /> }))
+    const doDang = r.i === thangDo
+    const rows: TipRow[] = nam.map((y, k) => {
+      const v = r[`r${y}`]
+      const value = v == null ? '–' : doDang && y !== moi ? `1–${dd}/${r.i + 1}: ${tien(cungKy(y, r.i))} · cả tháng ${tien(v)}` : tien(v)
+      return { key: String(y), label: `Năm ${y}`, value, swatch: <LineSw color={MAU[k]} /> }
+    })
     const a = r[`r${nam[0]}`]
-    const b = nam[1] ? r[`r${nam[1]}`] : null
-    if (a != null && b) rows.push({ key: 'yoy', label: `${nam[0]} so với ${nam[1]}`, value: ptDau((a - b) / b) })
+    let b = nam[1] ? r[`r${nam[1]}`] : null
+    if (doDang && nam[1] && a != null) b = cungKy(nam[1], r.i)
+    if (a != null && b) rows.push({ key: 'yoy', label: `${nam[0]} so với ${nam[1]}${doDang ? ` (cùng 1–${dd}/${r.i + 1})` : ''}`, value: ptDau((a - b) / b) })
     return <TooltipBox title={`Tháng ${r.i + 1}${r.i === thangDo ? ` (năm ${moi} mới đến ngày ${xh.cuoi.dd})` : ''}`} rows={rows} />
   }
   return (

@@ -21,7 +21,7 @@ import sys
 import time
 from collections import defaultdict
 
-PHIEN_BAN_BO_NHO_TAM = 5
+PHIEN_BAN_BO_NHO_TAM = 7
 THU_MUC_GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 COT = {
@@ -47,7 +47,19 @@ COT = {
     "tinh": "Tỉnh/TP",
     "phan_khuc": "SẢN PHẨM",
     "size": "SIZE",
+    "gia_ban": "Giá bán",
 }
+
+# Phân khúc giá theo giá bán 1 sản phẩm (đồng). Mã sản phẩm thay đổi nhanh nhưng khoảng giá thì ổn định.
+KHOANG_GIA = [(2e6, "Dưới 2 tr"), (5e6, "2–5 tr"), (10e6, "5–10 tr"), (15e6, "10–15 tr"), (20e6, "15–20 tr"),
+              (25e6, "20–25 tr"), (30e6, "25–30 tr"), (float("inf"), "Trên 30 tr")]
+
+
+def khoang_gia(gia):
+    for nguong, ten in KHOANG_GIA:
+        if gia < nguong:
+            return ten
+    return KHOANG_GIA[-1][1]
 
 # Các chiều phân tích. "laptop": chỉ tính trên dòng có Ngành hàng = Laptop.
 CHIEU = {
@@ -65,6 +77,11 @@ CHIEU = {
     # theo từng nhóm hàng (giá trị lưu dạng "nhóm hàng<TAB>giá trị")
     "nhomThuongHieu": {"cot": "thuong_hieu", "laptop": False, "theoNhom": True},
     "nhomKichThuoc": {"cot": "size", "laptop": False, "theoNhom": True},
+    "nhomKhuVuc": {"cot": "khu_vuc", "laptop": False, "theoNhom": True},
+    "nhomKenh": {"cot": "kenh", "laptop": False, "theoNhom": True},
+    "nhomThanhToan": {"cot": None, "laptop": False, "theoNhom": True},
+    "khoangGia": {"cot": None, "laptop": False},
+    "nhomKhoangGia": {"cot": None, "laptop": False, "theoNhom": True},
 }
 TACH_NHOM = "\t"
 GIA_TRI_KHONG_AI = {"non ai", "chưa phân loại"}
@@ -156,7 +173,8 @@ def tong_hop_mot_file(duong_dan):
 
     ngay_tong = defaultdict(lambda: [0.0, 0.0, 0.0, 0.0, 0.0])  # dt, von, sl, dt_tra_gop, dt_online
     don_theo_ngay = defaultdict(set)
-    chieu = {k: defaultdict(lambda: defaultdict(lambda: [0.0, 0.0, 0.0])) for k in CHIEU}
+    don_theo_nhom = defaultdict(lambda: defaultdict(set))  # ngày -> nhóm hàng -> mã đơn
+    chieu ={k: defaultdict(lambda: defaultdict(lambda: [0.0, 0.0, 0.0])) for k in CHIEU}
     sp = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0, 0.0]))
     thong_tin_sp = {}
     ch = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0, 0.0]))  # siêu thị theo ngày
@@ -188,17 +206,22 @@ def tong_hop_mot_file(duong_dan):
             t[3] += dthu
         if kenh and kenh.lower() == "online":
             t[4] += dthu
+        nhom = chu(dong[ix["nhom"]]) or "Chưa phân loại"
         if sl > 0:
             ma_don = chu(dong[ix["ma_don"]])
             if ma_don:
                 don_theo_ngay[d].add(ma_don)
+                don_theo_nhom[d][nhom].add(ma_don)
 
-        nhom = chu(dong[ix["nhom"]]) or "Chưa phân loại"
+        gia = doc_so(dong[ix["gia_ban"]]) or (abs(dthu / sl) if sl else 0)
+        kg = khoang_gia(abs(gia))
         for k, cfg in CHIEU.items():
             if cfg["laptop"] and (nganh or "").lower() != "laptop":
                 continue
-            if k == "thanhToan":
+            if k in ("thanhToan", "nhomThanhToan"):
                 gt = "Trả góp" if tra_gop else "Trả thẳng"
+            elif k in ("khoangGia", "nhomKhoangGia"):
+                gt = kg
             else:
                 gt = chu(dong[ix[cfg["cot"]]]) or "Chưa phân loại"
             if cfg.get("theoNhom"):
@@ -213,7 +236,7 @@ def tong_hop_mot_file(duong_dan):
             thong_tin_sp[ma] = [chu(dong[ix["ten_sp"]]) or ma, nganh or "", chu(dong[ix["thuong_hieu"]]) or "", nhom]
 
         ma_kho = chu(dong[ix["ma_kho"]]) or "?"
-        c = ch[d][ma_kho]
+        c = ch[d][ma_kho + TACH_NHOM + nhom]  # siêu thị × nhóm hàng
         c[0] += dthu; c[1] += sl; c[2] += von
         if ma_kho not in thong_tin_ch:
             thong_tin_ch[ma_kho] = [chu(dong[ix["kho_xuat"]]) or ma_kho, chu(dong[ix["loai_shop"]]) or "Chưa phân loại",
@@ -227,6 +250,7 @@ def tong_hop_mot_file(duong_dan):
         "soDong": so_dong,
         "boQua": bo_qua,
         "ngay": {d: lam_tron(v) + [len(don_theo_ngay[d])] for d, v in ngay_tong.items()},
+        "donNhom": {d: {n: len(s) for n, s in m.items()} for d, m in don_theo_nhom.items()},
         "chieu": {k: {d: {g: lam_tron(v) for g, v in m.items()} for d, m in dm.items()} for k, dm in chieu.items()},
         "sanPham": {d: {ma: lam_tron(v) for ma, v in m.items()} for d, m in sp.items()},
         "thongTinSanPham": thong_tin_sp,
@@ -287,6 +311,8 @@ def gop(ds_tong_hop):
     sp = defaultdict(lambda: defaultdict(lambda: [0, 0, 0]))
     info = {}
     ch = defaultdict(lambda: defaultdict(lambda: [0, 0, 0]))
+    ch_nhom = defaultdict(lambda: defaultdict(lambda: defaultdict(lambda: [0, 0, 0])))
+    don_nhom = defaultdict(lambda: defaultdict(int))
     info_ch = {}
     ten_hien_thi = {k: {} for k in CHIEU}  # gộp giá trị chỉ khác hoa/thường
     so_dong = 0
@@ -312,12 +338,18 @@ def gop(ds_tong_hop):
                     a[i] += v[i]
         info.update(th["thongTinSanPham"])
         for d, m in th["cuaHang"].items():
-            for ma, v in m.items():
+            for khoa, v in m.items():
+                ma, _, nhom = khoa.partition(TACH_NHOM)  # "mã kho<TAB>nhóm hàng"
                 a = ch[d][ma]
+                b = ch_nhom[nhom][d][ma]
                 for i in range(3):
                     a[i] += v[i]
+                    b[i] += v[i]
         info_ch.update(th["thongTinCuaHang"])  # file mới hơn ghi đè thông tin cũ
-    return ngay, chieu, sp, info, ch, info_ch, so_dong
+        for d, m in th.get("donNhom", {}).items():
+            for n, so in m.items():
+                don_nhom[d][n] += so
+    return ngay, chieu, sp, info, ch, info_ch, so_dong, ch_nhom, don_nhom
 
 
 def tong_theo_ma(theo_ngay, tu, den):
@@ -402,6 +434,20 @@ def tinh_chieu(chieu_k, tu, den):
     return [{"ten": g, "doanhThu": v[0], "soLuong": v[1], "laiGop": v[0] - v[2]} for g, v in ds]
 
 
+def gan_ky_truoc(ds, chieu_k, tu_truoc, den_truoc, co_ky_truoc):
+    """Thêm doanh thu cùng kỳ năm trước ('kyTruoc') vào từng mục; mục 'Khác' = phần còn lại."""
+    if not co_ky_truoc:
+        return ds
+    truoc = tong_theo_ma(chieu_k, tu_truoc, den_truoc)
+    co_ten = {x["ten"] for x in ds}
+    for x in ds:
+        if x["ten"] == "Khác":
+            x["kyTruoc"] = sum(v[0] for g, v in truoc.items() if g not in co_ten or g == "Khác")
+        else:
+            x["kyTruoc"] = truoc.get(x["ten"], [0])[0]
+    return ds
+
+
 def tinh_san_pham(sp, info, tu, den):
     ds = sorted(tong_theo_ma(sp, tu, den).items(), key=lambda kv: -kv[1][0])
     # [mã, tên, ngành, thương hiệu, số lượng, doanh thu, lãi gộp, nhóm hàng]
@@ -424,16 +470,48 @@ def tach_theo_nhom(chieu_k):
     return kq
 
 
-def kpi_nhom(chieu_nhom, nhom, tu, den):
+def kpi_nhom(chieu_nhom, nhom, tu, den, don_nhom=None, tt_nhom=None, kenh_nhom=None):
+    """KPI của một nhóm hàng (cùng các chỉ số như KPI tổng)."""
     t = [0, 0, 0]
+    don = tra_gop = online = 0
     for d in cac_ngay(tu, den):
-        v = chieu_nhom.get(d.isoformat(), {}).get(nhom)
+        ds = d.isoformat()
+        v = chieu_nhom.get(ds, {}).get(nhom)
         if v:
             for i in range(3):
                 t[i] += v[i]
+        if don_nhom:
+            don += don_nhom.get(ds, {}).get(nhom, 0)
+        if tt_nhom:
+            tra_gop += tt_nhom.get(ds, {}).get("Trả góp", [0])[0]
+        if kenh_nhom:
+            online += sum(x[0] for g, x in kenh_nhom.get(ds, {}).items() if g.lower() == "online")
     dthu, sl, von = t
-    return {"doanhThu": dthu, "soLuong": sl, "laiGop": dthu - von,
-            "giaBanTB": dthu / sl if sl else None, "tyLeLaiGop": (dthu - von) / dthu if dthu else None}
+    return {"doanhThu": dthu, "soLuong": sl, "laiGop": dthu - von, "soDon": don,
+            "giaBanTB": dthu / sl if sl else None, "tyLeLaiGop": (dthu - von) / dthu if dthu else None,
+            "tyLeTraGop": tra_gop / dthu if dthu else None, "tyLeOnline": online / dthu if dthu else None}
+
+
+def tao_chuoi(lay_dt, tu, cuoi, so_ngay, co_ky_truoc, tu_truoc, den_truoc):
+    """Chuỗi doanh thu theo ngày (kỳ ngắn) hoặc theo tháng, kèm cùng kỳ năm trước. lay_dt(ngày ISO) -> doanh thu."""
+    if so_ngay:
+        return [{"ngay": d.isoformat(), "doanhThu": lay_dt(d.isoformat()),
+                 "kyTruoc": lay_dt(lui_mot_nam(d).isoformat()) if co_ky_truoc else None} for d in cac_ngay(tu, cuoi)]
+    thang = defaultdict(int)
+    thang_truoc = defaultdict(int)
+    for d in cac_ngay(tu, cuoi):
+        thang[d.strftime("%Y-%m")] += lay_dt(d.isoformat())
+    if co_ky_truoc:
+        for d in cac_ngay(tu_truoc, den_truoc):
+            thang_truoc[d.strftime("%Y-%m")] += lay_dt(d.isoformat())
+    chuoi = []
+    m = tu
+    while m <= cuoi:
+        k = m.strftime("%Y-%m")
+        chuoi.append({"ngay": k, "doanhThu": thang.get(k, 0),
+                      "kyTruoc": thang_truoc.get(lui_mot_nam(m).strftime("%Y-%m"), 0) if co_ky_truoc else None})
+        m = cong_thang(m, 1)
+    return chuoi
 
 
 def tinh_sieu_thi(ch, tu, den, tu_truoc, den_truoc):
@@ -490,8 +568,89 @@ def xu_huong_theo_thang(chieu_k, dau, cuoi, toi_da=4):
     return {"thang": thang, "nhom": ds}
 
 
-def xay_dung_du_lieu(ds_tong_hop, la_du_lieu_mau, ten_nguon):
-    ngay, chieu, sp, info, ch, info_ch, so_dong = gop(ds_tong_hop)
+def danh_sach_ky(dau, cuoi):
+    """(mã, tên, từ ngày, đến ngày, loại). Loại 'nhanh' = nút bấm; 'khac' = ô chọn "Kỳ khác"."""
+    ds = [("7d", "7 ngày", cuoi - dt.timedelta(days=6), cuoi, "nhanh"),
+          ("30d", "30 ngày", cuoi - dt.timedelta(days=29), cuoi, "nhanh"),
+          ("90d", "90 ngày", cuoi - dt.timedelta(days=89), cuoi, "nhanh"),
+          ("ytd", "Từ đầu năm", cuoi.replace(month=1, day=1), cuoi, "nhanh"),
+          ("12m", "12 tháng", cong_thang(cuoi.replace(day=1), -11), cuoi, "nhanh")]
+    dau_thang = cuoi.replace(day=1)
+    thang_truoc = cong_thang(dau_thang, -1)
+    dau_quy = dt.date(cuoi.year, (cuoi.month - 1) // 3 * 3 + 1, 1)
+    quy_truoc = cong_thang(dau_quy, -3)
+    q = (cuoi.month - 1) // 3 + 1
+    qt = (quy_truoc.month - 1) // 3 + 1
+    ds += [("mtd", f"Tháng này ({cuoi.month:02d}/{cuoi.year})", dau_thang, cuoi, "khac"),
+           ("m-1", f"Tháng trước ({thang_truoc.month:02d}/{thang_truoc.year})", thang_truoc, dau_thang - dt.timedelta(days=1), "khac"),
+           ("qtd", f"Quý này (Q{q}/{cuoi.year})", dau_quy, cuoi, "khac"),
+           ("q-1", f"Quý trước (Q{qt}/{quy_truoc.year})", quy_truoc, dau_quy - dt.timedelta(days=1), "khac")]
+    for nam in range(cuoi.year - 1, dau.year - 1, -1):  # các năm đã đủ 12 tháng, mới nhất trước
+        if dt.date(nam, 1, 1) >= dau:
+            ds.append((f"y{nam}", f"Cả năm {nam}", dt.date(nam, 1, 1), dt.date(nam, 12, 31), "khac"))
+    return [k for k in ds if k[2] >= dau]
+
+
+def tinh_xu_huong_kpi(ngay, chieu_nhom, don_nhom, tt_nhom, kenh_nhom, ds_nhom, cuoi):
+    """Các chỉ số KPI theo 12 tháng gần nhất đã đủ tháng (tổng và từng nhóm hàng)."""
+    het_thang = cuoi + dt.timedelta(days=1) == cong_thang(cuoi.replace(day=1), 1)
+    thang_cuoi = cuoi.replace(day=1) if het_thang else cong_thang(cuoi.replace(day=1), -1)
+    ds_thang = [cong_thang(thang_cuoi, -i) for i in range(11, -1, -1)]
+
+    def mot_thang(m, lay):
+        t = [0] * 6  # doanh thu, vốn, số lượng, trả góp, online, số đơn
+        d = m
+        while d < cong_thang(m, 1):
+            v = lay(d.isoformat())
+            for i in range(6):
+                t[i] += v[i]
+            d += dt.timedelta(days=1)
+        return t
+
+    def bo_chi_so(lay):
+        ds = [mot_thang(m, lay) for m in ds_thang]
+        return {"doanhThu": [x[0] for x in ds], "laiGop": [x[0] - x[1] for x in ds], "soLuong": [x[2] for x in ds],
+                "soDon": [x[5] for x in ds],
+                "tyLeTraGop": [x[3] / x[0] if x[0] else None for x in ds], "tyLeOnline": [x[4] / x[0] if x[0] else None for x in ds]}
+
+    def lay_tong(ds):
+        v = ngay.get(ds)
+        return [v[0], v[1], v[2], v[3], v[4], v[5]] if v else [0] * 6
+
+    def lay_nhom(n):
+        def f(ds):
+            v = chieu_nhom.get(ds, {}).get(n)
+            if not v:
+                return [0] * 6
+            tg = tt_nhom.get(n, {}).get(ds, {}).get("Trả góp", [0])[0]
+            ol = sum(x[0] for g, x in kenh_nhom.get(n, {}).get(ds, {}).items() if g.lower() == "online")
+            return [v[0], v[2], v[1], tg, ol, don_nhom.get(ds, {}).get(n, 0)]
+        return f
+
+    return {"thang": [m.strftime("%Y-%m") for m in ds_thang], "tatCa": bo_chi_so(lay_tong),
+            "nhom": {n: bo_chi_so(lay_nhom(n)) for n in ds_nhom}}
+
+
+def chuan_hoa_muc_tieu(muc_tieu, la_du_lieu_mau, chieu_nhom, ds_nhom, cuoi):
+    """{năm: {"": tổng, nhóm: số}}. Dữ liệu mẫu: tự đặt mục tiêu giả = năm trước × 1,12."""
+    kq = {}
+    for nam, v in (muc_tieu or {}).items():
+        if isinstance(v, (int, float)):
+            kq[str(nam)] = {"": float(v)}
+        elif isinstance(v, dict):
+            kq[str(nam)] = {("" if k in ("Tất cả", "", "tatCa") else k): float(x) for k, x in v.items() if isinstance(x, (int, float))}
+    if la_du_lieu_mau and not kq:
+        tong = tong_theo_ma(chieu_nhom, dt.date(cuoi.year - 1, 1, 1), dt.date(cuoi.year - 1, 12, 31))
+        nam = {"": round(sum(v[0] for v in tong.values()) * 1.12, -6)}
+        for n in ds_nhom:
+            if tong.get(n, [0])[0] > 0:
+                nam[n] = round(tong[n][0] * 1.12, -6)
+        kq[str(cuoi.year)] = nam
+    return kq
+
+
+def xay_dung_du_lieu(ds_tong_hop, la_du_lieu_mau, ten_nguon, muc_tieu=None):
+    ngay, chieu, sp, info, ch, info_ch, so_dong, ch_nhom, don_nhom = gop(ds_tong_hop)
     if not ngay:
         raise ValueError("Không có dòng dữ liệu hợp lệ nào (kiểm tra cột 'Ngày xuất').")
     cac_ngay_co = sorted(ngay)
@@ -503,70 +662,55 @@ def xay_dung_du_lieu(ds_tong_hop, la_du_lieu_mau, ten_nguon):
     ds_nhom = [n for n, v in sorted(tong_nhom.items(), key=lambda kv: -kv[1][0]) if v[0] > 0 and n != "Chưa phân loại"]
     th_nhom = tach_theo_nhom(chieu["nhomThuongHieu"])
     size_nhom = tach_theo_nhom(chieu["nhomKichThuoc"])
+    kv_nhom = tach_theo_nhom(chieu["nhomKhuVuc"])
+    kenh_nhom = tach_theo_nhom(chieu["nhomKenh"])
+    tt_nhom = tach_theo_nhom(chieu["nhomThanhToan"])
+    gia_nhom = tach_theo_nhom(chieu["nhomKhoangGia"])
 
     ky = {}
+    ds_ky = danh_sach_ky(dau, cuoi)
     # Cùng kỳ năm trước = đúng các ngày đó của năm trước (vd. 01/01–21/11/2026 ↔ 01/01–21/11/2025)
-    for ma_ky, ten_ky, so_ngay in (("7d", "7 ngày", 7), ("30d", "30 ngày", 30), ("90d", "90 ngày", 90),
-                                   ("ytd", "Từ đầu năm", None), ("12m", "12 tháng", None)):
-        if so_ngay:
-            tu = cuoi - dt.timedelta(days=so_ngay - 1)
-        elif ma_ky == "ytd":
-            tu = cuoi.replace(month=1, day=1)
-        else:
-            tu = cong_thang(cuoi.replace(day=1), -11)
-        tu_truoc, den_truoc = lui_mot_nam(tu), lui_mot_nam(cuoi)
+    for ma_ky, ten_ky, tu, den, _loai in ds_ky:
+        tu_truoc, den_truoc = lui_mot_nam(tu), lui_mot_nam(den)
         co_ky_truoc = tu_truoc >= dau
+        theo_ngay = (den - tu).days <= 92  # kỳ ngắn: theo ngày; kỳ dài: theo tháng
 
-        if so_ngay:
-            chuoi = []
-            for d in cac_ngay(tu, cuoi):
-                v = ngay.get(d.isoformat())
-                p = ngay.get(lui_mot_nam(d).isoformat()) if co_ky_truoc else None
-                chuoi.append({"ngay": d.isoformat(), "doanhThu": v[0] if v else 0,
-                              "kyTruoc": (p[0] if p else 0) if co_ky_truoc else None})
-        else:
-            thang = defaultdict(int)
-            thang_truoc = defaultdict(int)
-            for d in cac_ngay(tu, cuoi):
-                v = ngay.get(d.isoformat())
-                if v:
-                    thang[d.strftime("%Y-%m")] += v[0]
-            if co_ky_truoc:
-                for d in cac_ngay(tu_truoc, den_truoc):
-                    v = ngay.get(d.isoformat())
-                    if v:
-                        thang_truoc[d.strftime("%Y-%m")] += v[0]
-            chuoi = []
-            m = tu
-            while m <= cuoi:
-                k = m.strftime("%Y-%m")
-                kt = lui_mot_nam(m).strftime("%Y-%m")
-                chuoi.append({"ngay": k, "doanhThu": thang.get(k, 0),
-                              "kyTruoc": thang_truoc.get(kt, 0) if co_ky_truoc else None})
-                m = cong_thang(m, 1)
+        tham_so = (tu, den, theo_ngay, co_ky_truoc, tu_truoc, den_truoc)
+        chuoi = tao_chuoi(lambda ds: (ngay.get(ds) or [0])[0], *tham_so)
 
         ky[ma_ky] = {
             "ten": ten_ky,
             "tuNgay": tu.isoformat(),
-            "denNgay": cuoi.isoformat(),
+            "denNgay": den.isoformat(),
             "kyTruocTu": tu_truoc.isoformat() if co_ky_truoc else None,
             "kyTruocDen": den_truoc.isoformat() if co_ky_truoc else None,
-            "donVi": "ngay" if so_ngay else "thang",
-            "kpi": tinh_kpi(ngay, tu, cuoi),
+            "donVi": "ngay" if theo_ngay else "thang",
+            "kpi": tinh_kpi(ngay, tu, den),
             "kpiKyTruoc": tinh_kpi(ngay, tu_truoc, den_truoc) if co_ky_truoc else None,
             "chuoi": chuoi,
-            "coCau": {k: tinh_chieu(chieu[k], tu, cuoi) for k in CHIEU if not CHIEU[k].get("theoNhom")},
+            "coCau": {k: (gan_ky_truoc(tinh_chieu(chieu[k], tu, den), chieu[k], tu_truoc, den_truoc, co_ky_truoc) if k == "khoangGia"
+                          else tinh_chieu(chieu[k], tu, den)) for k in CHIEU if not CHIEU[k].get("theoNhom")},
+            # từng nhóm hàng: dùng cho bộ lọc "Nhóm hàng" dùng chung và trang Chuyên sâu
             "nhom": {n: {
-                "kpi": kpi_nhom(chieu["nhom"], n, tu, cuoi),
-                "kpiKyTruoc": kpi_nhom(chieu["nhom"], n, tu_truoc, den_truoc) if co_ky_truoc else None,
-                "thuongHieu": tinh_chieu(th_nhom.get(n, {}), tu, cuoi),
-                "kichThuoc": [x for x in tinh_chieu(size_nhom.get(n, {}), tu, cuoi) if x["ten"] != "Chưa phân loại"],
+                "kpi": kpi_nhom(chieu["nhom"], n, tu, den, don_nhom, tt_nhom.get(n), kenh_nhom.get(n)),
+                "kpiKyTruoc": kpi_nhom(chieu["nhom"], n, tu_truoc, den_truoc, don_nhom, tt_nhom.get(n), kenh_nhom.get(n)) if co_ky_truoc else None,
+                "chuoi": tao_chuoi(lambda ds, n=n: (chieu["nhom"].get(ds, {}).get(n) or [0])[0], *tham_so),
+                "thuongHieu": gan_ky_truoc(tinh_chieu(th_nhom.get(n, {}), tu, den), th_nhom.get(n, {}), tu_truoc, den_truoc, co_ky_truoc),
+                "kichThuoc": [x for x in tinh_chieu(size_nhom.get(n, {}), tu, den) if x["ten"] != "Chưa phân loại"],
+                "khuVuc": tinh_chieu(kv_nhom.get(n, {}), tu, den),
+                "kenh": tinh_chieu(kenh_nhom.get(n, {}), tu, den),
+                "thanhToan": tinh_chieu(tt_nhom.get(n, {}), tu, den),
+                "khoangGia": gan_ky_truoc(tinh_chieu(gia_nhom.get(n, {}), tu, den), gia_nhom.get(n, {}), tu_truoc, den_truoc, co_ky_truoc),
+                "sieuThi": tinh_sieu_thi(ch_nhom.get(n, {}), tu, den, tu_truoc if co_ky_truoc else None, den_truoc),
             } for n in ds_nhom},
-            "sanPham": tinh_san_pham(sp, info, tu, cuoi),
-            "sieuThi": tinh_sieu_thi(ch, tu, cuoi, tu_truoc if co_ky_truoc else None, den_truoc),
-            "laptop": kpi_laptop(chieu, tu, cuoi),
+            "sanPham": tinh_san_pham(sp, info, tu, den),
+            "sieuThi": tinh_sieu_thi(ch, tu, den, tu_truoc if co_ky_truoc else None, den_truoc),
+            "laptop": kpi_laptop(chieu, tu, den),
             "laptopKyTruoc": kpi_laptop(chieu, tu_truoc, den_truoc) if co_ky_truoc else None,
         }
+
+    xu_huong_kpi = tinh_xu_huong_kpi(ngay, chieu["nhom"], don_nhom, tt_nhom, kenh_nhom, ds_nhom, cuoi)
+    muc_tieu = chuan_hoa_muc_tieu(muc_tieu, la_du_lieu_mau, chieu["nhom"], ds_nhom, cuoi)
 
     so_ngay_tat_ca = (cuoi - dau).days + 1
     ngay_tong = {"tuNgay": dau.isoformat(), "doanhThu": [0] * so_ngay_tat_ca, "soLuong": [0] * so_ngay_tat_ca}
@@ -574,6 +718,14 @@ def xay_dung_du_lieu(ds_tong_hop, la_du_lieu_mau, ten_nguon):
         i = (dt.date.fromisoformat(d) - dau).days
         ngay_tong["doanhThu"][i] = v[0]
         ngay_tong["soLuong"][i] = v[2]
+    # doanh thu / số lượng từng ngày của mỗi nhóm hàng (cho bộ lọc nhóm ở trang Xu hướng)
+    ngay_theo_nhom = {n: {"doanhThu": [0] * so_ngay_tat_ca, "soLuong": [0] * so_ngay_tat_ca} for n in ds_nhom}
+    for d, m in chieu["nhom"].items():
+        i = (dt.date.fromisoformat(d) - dau).days
+        for n, v in m.items():
+            if n in ngay_theo_nhom:
+                ngay_theo_nhom[n]["doanhThu"][i] = v[0]
+                ngay_theo_nhom[n]["soLuong"][i] = v[1]
     co_ma = set()
     for k in ky.values():
         co_ma.update(r[0] for r in k["sieuThi"])
@@ -587,13 +739,22 @@ def xay_dung_du_lieu(ds_tong_hop, la_du_lieu_mau, ten_nguon):
             "ngayCuoi": cuoi.isoformat(),
             "soDong": so_dong,
             "nguon": ten_nguon,
+            # mục tiêu doanh thu năm: {năm: {"": tổng, "Laptop": ...}} (nhập trong cau-hinh.json)
+            "mucTieu": muc_tieu,
         },
+        # danh sách kỳ: "nhanh" = nút bấm, "khac" = ô "Kỳ khác"
+        "dsKy": [{"ma": m, "ten": t, "loai": l} for m, t, _a, _b, l in ds_ky],
         "ky": ky,
+        # 12 tháng gần nhất (đủ tháng) cho biểu đồ nhỏ trong thẻ KPI
+        "xuHuongKpi": xu_huong_kpi,
         # Thông tin siêu thị: mã -> [tên, loại shop, khu vực, tỉnh/TP]
         "cuaHang": {ma: info_ch.get(ma, [ma, "Chưa phân loại", "", ""]) for ma in sorted(co_ma)},
         "loaiShop": loai_shop,
+        # thứ tự các phân khúc giá (thấp → cao)
+        "khoangGia": [t for _, t in KHOANG_GIA],
         # Doanh thu từng ngày từ ngày đầu tới ngày cuối (cho trang Xu hướng & mùa vụ)
         "ngayTong": ngay_tong,
+        "ngayTheoNhom": ngay_theo_nhom,
         # Nhóm hàng (cho trang Chuyên sâu nhóm hàng): danh sách + thương hiệu theo tháng của từng nhóm
         "danhSachNhom": ds_nhom,
         "nhomTheoThang": {n: xu_huong_theo_thang(th_nhom.get(n, {}), dau, cuoi) for n in ds_nhom},
@@ -616,7 +777,7 @@ def ghi_html(du_lieu, file_mau, file_ra):
     js = json.dumps(du_lieu, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
     html = mau.replace(cho_trong, f'<script id="du-lieu" type="application/json">{js}</script>')
     if not du_lieu["meta"]["duLieuMau"]:
-        html = html.replace("<title>Dashboard Laptop + IT</title>", "<title>Dashboard Laptop + IT – Dữ liệu nội bộ</title>")
+        html = html.replace("<title>Ngành Hàng Laptop-IT – Báo cáo kinh doanh</title>", "<title>Ngành Hàng Laptop-IT – Báo cáo kinh doanh (nội bộ)</title>")
     ghi_an_toan(file_ra, html)
 
 
@@ -692,15 +853,17 @@ def main():
     ap.add_argument("--mo", action="store_true", help="mở file HTML sau khi tạo xong")
     ap.add_argument("--pdf-ra", help="đường dẫn file PDF (bản xem trên điện thoại)")
     a = ap.parse_args()
+    muc_tieu = None
 
     if a.cau_hinh:
         with open(a.cau_hinh, encoding="utf-8") as f:
             ch = json.load(f)
+        muc_tieu = ch.get("mucTieu")
         a.nguon = a.nguon or ch.get("thuMucDuLieu")
         thu_muc_ra = ch.get("thuMucKetQua")
         if thu_muc_ra:
             a.bo_nho_tam = a.bo_nho_tam or os.path.join(thu_muc_ra, "_bo-nho-tam")
-            a.html_ra = a.html_ra or os.path.join(thu_muc_ra, ch.get("tenFileHtml", "dashboard-laptop-it.html"))
+            a.html_ra = a.html_ra or os.path.join(thu_muc_ra, ch.get("tenFileHtml", "Nganh-Hang-Laptop-IT.html"))
             if ch.get("taoPdf", True):
                 a.pdf_ra = a.pdf_ra or os.path.splitext(a.html_ra)[0] + ".pdf"
             if ch.get("ghiThemJson"):
@@ -720,7 +883,7 @@ def main():
     in_ra(f"1) Đọc dữ liệu từ: {a.nguon}")
     ds = doc_tat_ca(a.nguon, a.bo_nho_tam)
     in_ra("2) Tính toán số liệu tổng hợp …")
-    du_lieu = xay_dung_du_lieu(ds, a.du_lieu_mau, [th["khoa"]["ten"] for th in ds])
+    du_lieu = xay_dung_du_lieu(ds, a.du_lieu_mau, [th["khoa"]["ten"] for th in ds], muc_tieu)
     m = du_lieu["meta"]
     in_ra(f"   Dữ liệu từ {m['ngayDau']} đến {m['ngayCuoi']}, tổng {m['soDong']:,} dòng")
     in_ra("3) Ghi kết quả …")

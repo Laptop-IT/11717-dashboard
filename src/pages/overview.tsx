@@ -1,10 +1,13 @@
 import { Search } from 'lucide-react'
 import { BarList, RevenueChart, RevenueLegend, ShareBars } from '@/components/charts'
 import { DataTable, type Cot, type TableState } from '@/components/data-table'
-import { KpiCards } from '@/components/kpi-cards'
+import { DiemNhan, HeroKpis } from '@/components/highlights'
+import { BrandGrowth, PriceBands } from '@/components/ui-extra'
 import { Card, CardHeader, SearchInput } from '@/components/ui'
 import { ngay, pt, so, tien, tienDu } from '@/lib/format'
-import type { DongSanPham, KyBaoCao } from '@/lib/types'
+import { useMemo } from 'react'
+import { tinhTheoKhuVuc, type KyDaLoc } from '@/lib/analytics'
+import type { DongSanPham, DuLieu, KyBaoCao } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 export const COT_SP: Cot<DongSanPham>[] = [
@@ -38,10 +41,34 @@ export const COT_SP: Cot<DongSanPham>[] = [
 ]
 export const timSP = (d: DongSanPham) => `${d[0]} ${d[1]} ${d[2]} ${d[3]}`
 
-export function OverviewPage({ ky, loading, search, onSearch, table, onTable }: { ky?: KyBaoCao; loading: boolean; search: string; onSearch: (v: string) => void; table: TableState; onTable: (s: TableState) => void }) {
+export function OverviewPage({
+  data,
+  ky,
+  kyGoc,
+  maKy,
+  nhomLoc,
+  loading,
+  search,
+  onSearch,
+  table,
+  onTable,
+}: {
+  data?: DuLieu
+  ky?: KyDaLoc
+  kyGoc?: KyBaoCao
+  maKy: string
+  nhomLoc: string
+  loading: boolean
+  search: string
+  onSearch: (v: string) => void
+  table: TableState
+  onTable: (s: TableState) => void
+}) {
+  const tinh = useMemo(() => tinhTheoKhuVuc(data, ky), [data, ky])
   return (
     <>
-      <KpiCards ky={ky} loading={loading} />
+      <DiemNhan data={data} ky={ky} kyGoc={kyGoc} maKy={maKy} nhomLoc={nhomLoc} loading={loading} />
+      <HeroKpis data={data} ky={ky} maKy={maKy} nhomLoc={nhomLoc} loading={loading} />
 
       <Card id="doanh-thu" className="scroll-mt-[76px]">
         <CardHeader title="Doanh thu theo thời gian" description={ky ? `${ky.donVi === 'thang' ? 'Doanh thu theo tháng' : 'Doanh thu theo ngày'} · ${ngay(ky.tuNgay)} – ${ngay(ky.denNgay)}` : ' '}>
@@ -52,16 +79,28 @@ export function OverviewPage({ ky, loading, search, onSearch, table, onTable }: 
 
       <section id="phan-bo" className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
         <Card className="md:col-span-2 xl:col-span-1">
-          <CardHeader title="Doanh thu theo nhóm hàng" description="Tỷ trọng trên tổng doanh thu kỳ này" />
-          <BarList ds={ky?.coCau.nhom} loading={loading} />
+          {/* thẻ 1 — Tất cả: nhóm hàng (bấm xổ ra thương hiệu); lọc 1 nhóm: thương hiệu so với cùng kỳ */}
+          {ky?.loc ? (
+            <>
+              <CardHeader title="Thương hiệu so với cùng kỳ" description="Doanh thu, tỷ trọng trong nhóm và tăng trưởng" />
+              <BrandGrowth ds={ky.coCau.thuongHieu} coTruoc={!!ky.kyTruocTu} loading={loading} />
+            </>
+          ) : (
+            <>
+              <CardHeader title="Doanh thu theo nhóm hàng" description="Tỷ trọng trên tổng doanh thu kỳ này" />
+              <BarList ds={ky?.coCau.nhom} loading={loading} showPct con={(d) => ky?.nhom?.[d.ten]?.thuongHieu} />
+            </>
+          )}
         </Card>
         <Card>
-          <CardHeader title="Top 10 thương hiệu" description="Xếp theo doanh thu" />
-          <BarList ds={ky?.coCau.thuongHieu} loading={loading} />
+          {/* thẻ 2 — phân khúc giá: không phụ thuộc vào mã sản phẩm (mã đổi ~6 tháng) nên so được với năm trước */}
+          <CardHeader title="Phân khúc giá" description="Theo giá bán mỗi sản phẩm · tỷ trọng và thay đổi so với cùng kỳ" />
+          <PriceBands ds={ky?.coCau.khoangGia} thuTu={data?.khoangGia ?? []} coTruoc={!!ky?.kyTruocTu} loading={loading} />
         </Card>
         <Card>
           <CardHeader title="Doanh thu theo khu vực" description="Xếp theo doanh thu" />
-          <BarList ds={ky?.coCau.khuVuc} loading={loading} />
+          {/* bấm vào khu vực → xổ ra tỉnh/thành */}
+          <BarList ds={ky?.coCau.khuVuc} loading={loading} showPct hint="Bấm vào tên khu vực để xem tỉnh/thành" con={(d) => tinh[d.ten]} />
         </Card>
       </section>
 
@@ -71,23 +110,25 @@ export function OverviewPage({ ky, loading, search, onSearch, table, onTable }: 
           <ShareBars
             loading={loading}
             nhom={[
-              { ten: 'Ngành hàng', ds: ky?.coCau.nganh },
+              ky?.loc ? { ten: 'Thương hiệu', ds: ky.coCau.thuongHieu } : { ten: 'Ngành hàng', ds: ky?.coCau.nganh },
               { ten: 'Kênh bán', ds: ky?.coCau.kenh },
               { ten: 'Hình thức thanh toán', ds: ky?.coCau.thanhToan },
             ]}
           />
         </Card>
-        <Card>
-          <CardHeader title="Cơ cấu laptop" description="Chỉ tính các sản phẩm thuộc ngành Laptop" />
-          <ShareBars
-            loading={loading}
-            nhom={[
-              { ten: 'Chip', ds: ky?.coCau.chip },
-              { ten: 'RAM', ds: ky?.coCau.ram },
-              { ten: 'Laptop AI', ds: ky?.coCau.ai },
-            ]}
-          />
-        </Card>
+        {!(ky?.loc && !ky.laLaptop) && (
+          <Card>
+            <CardHeader title="Cơ cấu laptop" description="Chỉ tính các sản phẩm thuộc ngành Laptop" />
+            <ShareBars
+              loading={loading}
+              nhom={[
+                { ten: 'Chip', ds: ky?.coCau.chip },
+                { ten: 'RAM', ds: ky?.coCau.ram },
+                { ten: 'Laptop AI', ds: ky?.coCau.ai },
+              ]}
+            />
+          </Card>
+        )}
       </section>
 
       <Card id="san-pham" className="scroll-mt-[76px]">

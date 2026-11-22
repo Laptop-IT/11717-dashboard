@@ -6,11 +6,10 @@ import { Delta, KpiGrid } from '@/components/kpi-cards'
 import { Card, CardHeader, EmptyState, SearchInput, Swatch } from '@/components/ui'
 import { MiniSeg, RankList } from '@/components/ui-extra'
 import { dsSieuThi, sum, type SieuThi } from '@/lib/analytics'
-import { nf, pt, so, tien, tienDu } from '@/lib/format'
+import { pt, ptDau, so, tien, tienDu } from '@/lib/format'
 import type { DuLieu, KyBaoCao } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-const ptDau = (r: number) => `${r > 0 ? '+' : ''}${nf(1).format(r * 100)}%`
 
 const COT_ST: Cot<SieuThi>[] = [
   {
@@ -136,7 +135,7 @@ export function StoresPage({ data, ky, loading, search, onSearch, table, onTable
               ]}
             />
           </CardHeader>
-          <RankList ds={xh} cach="dt" loading={!t} />
+          <RankList ds={xh} cach="dt" loading={!t} huyHieu={xepHang === 'top'} />
         </Card>
         <Card>
           <CardHeader className="flex-wrap" title="Biến động so với cùng kỳ" description="Siêu thị tăng / giảm doanh thu ngành hàng nhiều nhất">
@@ -149,7 +148,7 @@ export function StoresPage({ data, ky, loading, search, onSearch, table, onTable
               ]}
             />
           </CardHeader>
-          {t && !t.coTruoc ? <EmptyState title="Chưa có dữ liệu cùng kỳ" description="Kỳ này chưa có số liệu năm trước để so sánh." /> : <RankList ds={bd} cach="chenh" loading={!t} />}
+          {t && !t.coTruoc ? <EmptyState title="Chưa có dữ liệu cùng kỳ" description="Kỳ này chưa có số liệu năm trước để so sánh." /> : <RankList ds={bd} cach="chenh" loading={!t} huyHieu={bienDong === 'tang'} />}
         </Card>
       </div>
 

@@ -1,10 +1,10 @@
 @echo off
 chcp 65001 >nul
-title Cap nhat Dashboard Laptop + IT
+title Cap nhat Nganh Hang Laptop-IT
 cd /d "%~dp0"
 
 echo ============================================================
-echo   CAP NHAT DASHBOARD LAPTOP + IT (du lieu that)
+echo   CAP NHAT NGANH HANG LAPTOP-IT (du lieu that)
 echo   Chi doc du lieu, tao file HTML + PDF ngoai repo. Khong commit, khong push.
 echo ============================================================
 echo.

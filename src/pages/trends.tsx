@@ -5,9 +5,8 @@ import { HeatLegend, Heatmap, MultiYearChart, MultiYearLegend, WeekdayChart, typ
 import { KpiGrid } from '@/components/kpi-cards'
 import { Card, CardHeader, EmptyState, Swatch } from '@/components/ui'
 import { THU_T2, ngayStr, sum, type XuHuong } from '@/lib/analytics'
-import { nf, so, tien } from '@/lib/format'
+import { nf, ptDau, so, tien } from '@/lib/format'
 
-const ptDau = (r: number) => `${r > 0 ? '+' : ''}${nf(1).format(r * 100)}%`
 const heSo = (v: number) => `×${nf(2).format(v)}`
 
 interface MuaVu {

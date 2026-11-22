@@ -1,5 +1,38 @@
 // Tính toán dùng chung cho các trang (giống logic trong bản HTML)
-import type { DuLieu, KyBaoCao } from './types'
+import type { DuLieu, KyBaoCao, MucCoCau } from './types'
+
+// ------------------------------------------------------------ bộ lọc nhóm hàng dùng chung
+export type KyDaLoc = KyBaoCao & { loc: boolean; laLaptop: boolean; tongChung: number }
+
+/** Số liệu của kỳ theo nhóm hàng đang lọc (nhom = '' → tất cả); cùng cấu trúc với kỳ gốc */
+export function kyLoc(k: KyBaoCao, nhom: string): KyDaLoc {
+  if (!nhom) return { ...k, loc: false, laLaptop: false, tongChung: k.kpi.doanhThu }
+  const rong: MucCoCau[] = []
+  const n = k.nhom?.[nhom]
+  const laLaptop = nhom.toLowerCase() === 'laptop'
+  const kpiRong = { doanhThu: 0, soLuong: 0, laiGop: 0, soDon: 0, tyLeLaiGop: null, tyLeTraGop: null, tyLeOnline: null, giaBanTB: null }
+  return {
+    ...k,
+    kpi: n?.kpi ?? kpiRong,
+    kpiKyTruoc: n?.kpiKyTruoc ?? null,
+    chuoi: n?.chuoi ?? k.chuoi.map((d) => ({ ngay: d.ngay, doanhThu: 0, kyTruoc: d.kyTruoc == null ? null : 0 })),
+    coCau: {
+      ...(laLaptop ? k.coCau : { ...k.coCau, chip: rong, ram: rong, ai: rong, phanKhuc: rong, kichThuoc: rong }),
+      nganh: rong,
+      nhom: rong,
+      thuongHieu: n?.thuongHieu ?? rong,
+      khuVuc: n?.khuVuc ?? rong,
+      kenh: n?.kenh ?? rong,
+      thanhToan: n?.thanhToan ?? rong,
+      khoangGia: n?.khoangGia ?? rong,
+    },
+    sanPham: k.sanPham.filter((d) => d[7] === nhom),
+    sieuThi: n?.sieuThi ?? [],
+    loc: true,
+    laLaptop,
+    tongChung: k.kpi.doanhThu,
+  }
+}
 
 export const sum = <T,>(arr: T[], f: (x: T) => number) => arr.reduce((s, x) => s + f(x), 0)
 
@@ -25,6 +58,24 @@ export function dsSieuThi(data: DuLieu, ky: KyBaoCao): SieuThi[] {
   })
 }
 
+/** Khu vực → tỉnh/thành: cộng doanh thu các siêu thị theo tỉnh (theo nhóm hàng đang lọc) */
+export function tinhTheoKhuVuc(data: DuLieu | undefined, ky: KyBaoCao | undefined) {
+  const kq: Record<string, Record<string, MucCoCau & { soST: number }>> = {}
+  if (!data || !ky) return {}
+  for (const [ma, dt, sl, lg] of ky.sieuThi) {
+    const i = data.cuaHang?.[ma]
+    if (!i) continue
+    const kv = i[2] || 'Chưa phân loại'
+    const t = i[3] || 'Chưa rõ tỉnh'
+    const x = ((kq[kv] ??= {})[t] ??= { ten: t, doanhThu: 0, soLuong: 0, laiGop: 0, soST: 0 })
+    x.doanhThu += dt
+    x.soLuong += sl
+    x.laiGop += lg
+    if (dt > 0) x.soST++
+  }
+  return Object.fromEntries(Object.entries(kq).map(([kv, m]) => [kv, Object.values(m).sort((a, b) => b.doanhThu - a.doanhThu)]))
+}
+
 // ------------------------------------------------------------ xu hướng theo ngày
 export interface NgayXH {
   y: number
@@ -43,9 +94,12 @@ export interface XuHuong {
   cuoi: NgayXH
 }
 
-export function chuanBiXuHuong(data: DuLieu): XuHuong | null {
-  const nt = data.ngayTong
+/** nhom: lọc theo một nhóm hàng (để trống = tất cả) */
+export function chuanBiXuHuong(data: DuLieu, nhom?: string): XuHuong | null {
+  let nt = data.ngayTong
   if (!nt?.doanhThu?.length) return null
+  const theoNhom = nhom ? data.ngayTheoNhom?.[nhom] : undefined
+  if (theoNhom) nt = { tuNgay: nt.tuNgay, doanhThu: theoNhom.doanhThu, soLuong: theoNhom.soLuong }
   const [a, b, c] = nt.tuNgay.split('-').map(Number)
   const goc = Date.UTC(a, b - 1, c)
   const ngay: NgayXH[] = []

@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react'
-import { Area, Bar, BarChart, CartesianGrid, ComposedChart, LabelList, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { useId, useState, type ReactNode } from 'react'
+import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, LabelList, Line, ReferenceDot, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { EmptyState, LineSwatch, Skeleton, SkeletonRows, Swatch, TooltipBox } from '@/components/ui'
-import { nf, ngayDai, ngayNgan, pt, so, tien } from '@/lib/format'
+import { ngayDai, ngayNgan, pt, ptDau, so, tien } from '@/lib/format'
 import type { KyBaoCao, MucCoCau } from '@/lib/types'
 
 export const MAU = ['var(--s1)', 'var(--s2)', 'var(--s3)', 'var(--s4)']
@@ -25,23 +25,63 @@ export function RevenueChart({ ky, loading }: { ky?: KyBaoCao; loading: boolean 
       rows.push({ key: 'p', label: 'Cùng kỳ năm trước', value: tien(d.kyTruoc), swatch: <LineSwatch dashed /> })
       if (d.kyTruoc) {
         const p = ((d.doanhThu - d.kyTruoc) / Math.abs(d.kyTruoc)) * 100
-        rows.push({ key: 'd', label: 'Chênh lệch', value: `${p > 0 ? '+' : ''}${nf(1).format(p)}%` })
+        rows.push({ key: 'd', label: 'Chênh lệch', value: ptDau(p / 100) })
       }
     }
     return <TooltipBox title={ngayDai(d.ngay, ky.donVi)} rows={rows} />
   }
 
+  // điểm cao nhất / thấp nhất (tháng cuối chưa đủ ngày không tính là thấp nhất)
+  const [y, mo, dd] = ky.denNgay.split('-').map(Number)
+  const conThieu = ky.donVi === 'thang' && dd < new Date(Date.UTC(y, mo, 0)).getUTCDate()
+  let iMax = 0
+  let iMin = 0
+  c.forEach((d, i) => {
+    if (d.doanhThu > c[iMax].doanhThu) iMax = i
+    if (i < (conThieu ? c.length - 1 : c.length) && d.doanhThu < c[iMin].doanhThu) iMin = i
+  })
+  const nhanDiem = (i: number) => `${ngayNgan(c[i].ngay, ky.donVi)}: ${tien(c[i].doanhThu)}`
+  const neo = (i: number) => (i > c.length * 0.8 ? 'end' : i < c.length * 0.15 ? 'start' : 'middle')
+
   return (
     <div className="h-[230px] w-full sm:h-[290px]">
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={c} margin={{ top: 12, right: 12, bottom: 0, left: 0 }}>
+        <ComposedChart data={c} margin={{ top: 22, right: 12, bottom: 0, left: 0 }}>
+          <defs>
+            <linearGradient id="gd-dt" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="var(--s1)" stopOpacity={0.32} />
+              <stop offset="1" stopColor="var(--s1)" stopOpacity={0.02} />
+            </linearGradient>
+          </defs>
           <CartesianGrid vertical={false} stroke="var(--grid)" />
           <XAxis dataKey="ngay" tickFormatter={(v: string) => ngayNgan(v, ky.donVi)} tickLine={false} axisLine={{ stroke: 'var(--axis)' }} minTickGap={24} tickMargin={8} />
           <YAxis tickFormatter={(v: number) => (v === 0 ? '0' : tien(v))} tickLine={false} axisLine={false} width={58} />
           <Tooltip content={<Tip />} cursor={{ stroke: 'var(--axis)' }} isAnimationActive={false} />
-          <Area type="linear" dataKey="doanhThu" stroke="none" fill="var(--area)" fillOpacity={1} isAnimationActive={false} activeDot={false} />
+          <Area type="linear" dataKey="doanhThu" stroke="none" fill="url(#gd-dt)" fillOpacity={1} isAnimationActive animationDuration={800} activeDot={false} />
           {coTruoc && <Line type="linear" dataKey="kyTruoc" stroke="var(--prev)" strokeWidth={2} strokeDasharray="5 4" dot={false} activeDot={{ r: 4, fill: 'var(--prev)', stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive={false} />}
-          <Line type="linear" dataKey="doanhThu" stroke="var(--s1)" strokeWidth={2} dot={c.length === 1} activeDot={{ r: 4.5, fill: 'var(--s1)', stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive={false} />
+          <Line type="linear" dataKey="doanhThu" stroke="var(--s1)" strokeWidth={2} dot={c.length === 1} activeDot={{ r: 4.5, fill: 'var(--s1)', stroke: 'var(--surface)', strokeWidth: 2 }} isAnimationActive animationDuration={900} />
+          {c.length >= 3 && (
+            <ReferenceDot
+              x={c[iMax].ngay}
+              y={c[iMax].doanhThu}
+              r={5}
+              fill="var(--surface)"
+              stroke="var(--s1)"
+              strokeWidth={2.5}
+              label={{ value: `▲ Cao nhất ${nhanDiem(iMax)}`, position: 'top', offset: 10, fill: 'var(--ink)', fontSize: 11.5, fontWeight: 650, textAnchor: neo(iMax) }}
+            />
+          )}
+          {c.length >= 3 && iMin !== iMax && (
+            <ReferenceDot
+              x={c[iMin].ngay}
+              y={c[iMin].doanhThu}
+              r={4}
+              fill="var(--surface)"
+              stroke="var(--muted)"
+              strokeWidth={2}
+              label={{ value: `▼ Thấp nhất ${nhanDiem(iMin)}`, position: 'bottom', offset: 10, fill: 'var(--ink-2)', fontSize: 11.5, fontWeight: 550, textAnchor: neo(iMin) }}
+            />
+          )}
         </ComposedChart>
       </ResponsiveContainer>
     </div>
@@ -79,9 +119,20 @@ interface BarListProps<T extends { ten: string }> {
   tip?: (d: T, tong: number) => TipRow[]
   /** giữ nguyên thứ tự (không sắp xếp theo giá trị) */
   keepOrder?: boolean
+  /** danh sách con (vd. thương hiệu của nhóm hàng): bấm vào dòng để xổ ra / thu lại */
+  con?: (d: T) => MucCoCau[] | undefined
+  /** hiện tỷ trọng cạnh giá trị (dòng chính: % tổng; dòng con: % trên tổng các dòng con) */
+  showPct?: boolean
+  /** dòng gợi ý dưới biểu đồ khi có danh sách con */
+  hint?: string
 }
 
-export function BarList<T extends { ten: string }>({ ds, loading, limit = 10, gt, fmt = tien, tip, keepOrder }: BarListProps<T>) {
+type MucCon = MucCoCau & { soST?: number }
+type DongBar<T> = { key: string; ten: string; v: number; raw: T | MucCon; cap: 0 | 1; coCon: boolean; cha?: T; tongCon?: number; nhan?: string }
+
+export function BarList<T extends { ten: string }>({ ds, loading, limit = 10, gt, fmt = tien, tip, keepOrder, con, showPct, hint }: BarListProps<T>) {
+  const [mo, setMo] = useState<Record<string, boolean>>({})
+  const gid = useId().replace(/:/g, '') // id riêng cho màu chuyển của từng biểu đồ
   if (loading || !ds) return <SkeletonRows />
   const lay = gt ?? ((d: T) => (d as unknown as MucCoCau).doanhThu)
   const tong = ds.reduce((s, d) => s + Math.max(0, lay(d)), 0)
@@ -89,7 +140,18 @@ export function BarList<T extends { ten: string }>({ ds, loading, limit = 10, gt
   if (!keepOrder) xs = [...xs].sort((a, b) => lay(b) - lay(a))
   xs = xs.slice(0, limit)
   if (!xs.length) return <EmptyState title="Chưa có dữ liệu" description="Không có doanh thu trong kỳ này." />
-  const rows = xs.map((d) => ({ ten: d.ten, v: lay(d), raw: d }))
+  const rows: DongBar<T>[] = []
+  xs.forEach((d) => {
+    const ds2 = (con?.(d) ?? []).filter((c) => c.doanhThu > 0)
+    const tongCon = ds2.reduce((s, c) => s + c.doanhThu, 0)
+    rows.push({ key: d.ten, ten: d.ten, v: lay(d), raw: d, cap: 0, coCon: ds2.length > 0 })
+    if (ds2.length && mo[d.ten]) ds2.forEach((c) => rows.push({ key: `${d.ten}›${c.ten}`, ten: c.ten, v: c.doanhThu, raw: c, cap: 1, coCon: false, cha: d, tongCon }))
+  })
+  rows.forEach((r) => {
+    const mau = r.cap ? (r.tongCon ?? 0) : tong
+    r.nhan = fmt(r.v) + (showPct && mau ? ` · ${pt(r.v / mau)}` : '')
+  })
+  const bat = (r?: DongBar<T>) => r?.coCon && setMo((m) => ({ ...m, [r.ten]: !m[r.ten] }))
 
   const macDinh = (d: T): TipRow[] => {
     const m = d as unknown as MucCoCau
@@ -102,36 +164,77 @@ export function BarList<T extends { ten: string }>({ ds, loading, limit = 10, gt
   }
   const Tip = ({ active, payload }: TipProps) => {
     if (!active || !payload?.length) return null
-    const r = payload[0].payload as (typeof rows)[number]
-    return <TooltipBox title={r.ten} rows={tip ? tip(r.raw, tong) : macDinh(r.raw)} />
+    const r = payload[0].payload as DongBar<T>
+    if (r.cap === 1 && r.cha) {
+      const c = r.raw as MucCon
+      const ds4: TipRow[] = [
+        { key: 'r', label: 'Doanh thu', value: tien(c.doanhThu), swatch: <Swatch color="var(--h2)" /> },
+        { key: 't', label: `Tỷ trọng trong ${r.cha.ten}`, value: pt(r.tongCon ? c.doanhThu / r.tongCon : null) },
+        { key: 'q', label: 'Số lượng', value: so(c.soLuong) },
+        { key: 'p', label: 'Lãi gộp', value: tien(c.laiGop) },
+      ]
+      if (c.soST) ds4.push({ key: 's', label: 'Số siêu thị', value: so(c.soST) })
+      return <TooltipBox title={`${r.cha.ten} › ${r.ten}`} rows={ds4} />
+    }
+    const ds3 = tip ? tip(r.raw as T, tong) : macDinh(r.raw as T)
+    if (r.coCon) ds3.push({ key: 'mo', label: mo[r.ten] ? 'Bấm để thu lại' : 'Bấm để xem chi tiết', value: '' })
+    return <TooltipBox title={r.ten} rows={ds3} />
   }
   return (
-    <div style={{ height: rows.length * 32 + 8 }}>
-      <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 64, bottom: 4, left: 0 }} barCategoryGap={11}>
-          <XAxis type="number" hide domain={[0, 'dataMax']} />
-          <YAxis
-            type="category"
-            dataKey="ten"
-            width={130}
-            tickLine={false}
-            axisLine={false}
-            tick={({ y, payload }: { y?: number | string; payload?: { value?: unknown } }) => {
-              const v = String(payload?.value ?? '')
-              return (
-                <text x={2} y={y} dy={4} textAnchor="start" fill="var(--ink-2)" fontSize={13}>
-                  <title>{v}</title>
-                  {v.length > 18 ? v.slice(0, 17) + '…' : v}
-                </text>
-              )
-            }}
-          />
-          <Tooltip content={<Tip />} cursor={{ fill: 'var(--hover)' }} isAnimationActive={false} />
-          <Bar dataKey="v" fill="var(--s1)" radius={[0, 4, 4, 0]} barSize={10} isAnimationActive={false} minPointSize={2}>
-            <LabelList dataKey="v" position="right" formatter={(v: unknown) => fmt(Number(v))} style={{ fill: 'var(--ink)', fontSize: 12.5, fontWeight: 550 }} />
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
+    <div>
+      <div style={{ height: rows.length * 32 + 8 }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <BarChart
+            data={rows}
+            layout="vertical"
+            margin={{ top: 4, right: showPct ? 104 : 64, bottom: 4, left: 0 }}
+            barCategoryGap={11}
+            onClick={(s: { activeTooltipIndex?: number | string | null }) => s?.activeTooltipIndex != null && bat(rows[Number(s.activeTooltipIndex)])}
+            style={{ cursor: con ? 'pointer' : undefined }}
+          >
+            <defs>
+              <linearGradient id={`${gid}-cha`} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stopColor="var(--h3)" />
+                <stop offset="1" stopColor="var(--s1)" />
+              </linearGradient>
+              <linearGradient id={`${gid}-con`} x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stopColor="var(--h1)" />
+                <stop offset="1" stopColor="var(--h2)" />
+              </linearGradient>
+            </defs>
+            <XAxis type="number" hide domain={[0, 'dataMax']} />
+            <YAxis
+              type="category"
+              dataKey="key"
+              width={130}
+              tickLine={false}
+              axisLine={false}
+              tick={({ y, index }: { y?: number | string; index?: number }) => {
+                const r = rows[index ?? 0]
+                if (!r) return <g />
+                const ten = r.ten.length > (r.cap ? 16 : 17) ? r.ten.slice(0, r.cap ? 15 : 16) + '…' : r.ten
+                return (
+                  <g onClick={() => bat(r)} style={{ cursor: r.coCon ? 'pointer' : undefined }}>
+                    <title>{r.ten}</title>
+                    <text x={r.cap ? 20 : 2} y={y} dy={4} textAnchor="start" fill={r.cap ? 'var(--ink-2)' : r.coCon ? 'var(--ink)' : 'var(--ink-2)'} fontSize={r.cap ? 12.5 : 13} fontWeight={r.coCon ? 550 : 400}>
+                      {r.coCon ? (mo[r.ten] ? '▾ ' : '▸ ') : ''}
+                      {ten}
+                    </text>
+                  </g>
+                )
+              }}
+            />
+            <Tooltip content={<Tip />} cursor={{ fill: 'var(--hover)' }} isAnimationActive={false} />
+            <Bar dataKey="v" radius={[0, 99, 99, 0]} barSize={10} isAnimationActive animationDuration={600} minPointSize={2}>
+              {rows.map((r) => (
+                <Cell key={r.key} fill={`url(#${gid}-${r.cap ? 'con' : 'cha'})`} />
+              ))}
+              <LabelList dataKey="nhan" position="right" style={{ fill: 'var(--ink)', fontSize: 12.5, fontWeight: 550 }} />
+            </Bar>
+          </BarChart>
+        </ResponsiveContainer>
+      </div>
+      {con && <div className="mt-2 text-[11.5px] text-muted">{hint ?? 'Bấm vào tên nhóm để xem thương hiệu'}</div>}
     </div>
   )
 }

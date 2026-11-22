@@ -1,4 +1,4 @@
-# Dashboard Laptop + IT (repo 11717-dashboard)
+# Ngành Hàng Laptop-IT – Báo cáo kinh doanh (repo 11717-dashboard)
 
 Dashboard xem số liệu bán hàng, **chỉ để xem**: không nhập/sửa, không máy chủ, không đăng nhập.
 
@@ -9,7 +9,7 @@ Có **2 phiên bản**, giao diện và tính năng như nhau:
 | **React** (Vite + React + Tailwind + Recharts + Lucide) | thư mục `src/` | Phát triển, chỉnh sửa giao diện, chạy demo |
 | **HTML một file** (HTML/CSS/JS thuần, không thư viện ngoài) | mẫu: `html/dashboard.html`<br>demo: `demo/dashboard-mau.html` | Mở bằng double-click, không cần mạng – đây là bản dùng hằng ngày với dữ liệu thật |
 
-Tính năng chung: sidebar điều hướng (mở/đóng trên điện thoại), ô tìm kiếm, nút sáng/tối, chọn kỳ 7 ngày / 30 ngày / 90 ngày / Từ đầu năm / 12 tháng (so với cùng kỳ năm trước), bảng có tìm kiếm, sắp xếp, phân trang, trạng thái đang tải và trạng thái trống.
+Tính năng chung: sidebar điều hướng (mở/đóng trên điện thoại), ô tìm kiếm, nút sáng/tối, chọn kỳ 7 ngày / 30 ngày / 90 ngày / Từ đầu năm / 12 tháng và ô **"Kỳ khác"** (Tháng này, Tháng trước, Quý này, Quý trước, Cả năm…), tất cả đều so với cùng kỳ năm trước, ô **"Điểm nhấn"** tự viết nhận xét từ số liệu, thẻ KPI có biểu đồ nhỏ 12 tháng và thanh tiến độ mục tiêu, **bộ lọc "Nhóm hàng" dùng chung** cho mọi trang (chọn một lần, chuyển trang vẫn giữ), bảng có tìm kiếm, sắp xếp, phân trang, trạng thái đang tải và trạng thái trống.
 
 Các trang:
 
@@ -90,13 +90,23 @@ Ví dụ:
 {
   "thuMucDuLieu": "C:\\Users\\ten\\OneDrive\\Du lieu that",
   "thuMucKetQua": "C:\\Users\\ten\\OneDrive\\Dashboard that",
-  "tenFileHtml": "dashboard-laptop-it.html",
+  "tenFileHtml": "Nganh-Hang-Laptop-IT.html",
   "taoPdf": true,
   "ghiThemJson": false
 }
 ```
 
 `taoPdf`: `true` để tạo thêm bản PDF (cần có Microsoft Edge hoặc Google Chrome trên máy), `false` để bỏ qua.
+
+**Mục tiêu doanh thu (tùy chọn):** thêm `mucTieu` vào `cau-hinh.json` để thẻ Doanh thu hiện thanh tiến độ so với mục tiêu năm (xem ở kỳ "Từ đầu năm"). Số tính bằng đồng; có thể đặt cho tổng và từng nhóm hàng:
+
+```json
+"mucTieu": {
+  "2026": { "Tất cả": 6500000000000, "Laptop": 5900000000000, "Máy in, Fax": 150000000000 }
+}
+```
+
+Hoặc chỉ đặt tổng: `"mucTieu": { "2026": 6500000000000 }`.
 
 (Trong file JSON, dấu `\` phải viết thành `\\`.)
 
@@ -106,8 +116,8 @@ Ví dụ:
 
 1. Đọc mọi file `.xlsx` / `.csv` trong thư mục dữ liệu. Chỉ đọc, không sửa, không chép, không di chuyển file gốc.
 2. Cộng gộp số liệu. Tên khách hàng, IMEI và mã đơn **không** được đưa vào dashboard.
-3. Tạo file `dashboard-laptop-it.html` trong `thuMucKetQua` rồi tự mở ra.
-4. Tạo thêm `dashboard-laptop-it.pdf` để gửi cho người xem bằng điện thoại (xem mục "Gửi dashboard cho người khác").
+3. Tạo file `Nganh-Hang-Laptop-IT.html` trong `thuMucKetQua` rồi tự mở ra.
+4. Tạo thêm `Nganh-Hang-Laptop-IT.pdf` để gửi cho người xem bằng điện thoại (xem mục "Gửi dashboard cho người khác").
 5. **Không commit, không push gì cả.**
 
 Mỗi file Excel khoảng 500 nghìn dòng mất khoảng 2 phút để đọc. Script nhớ kết quả của các file không thay đổi (lưu trong `thuMucKetQua\_bo-nho-tam`), nên những lần sau chỉ đọc lại file mới hoặc file vừa sửa.
@@ -148,8 +158,8 @@ Cách tính:
 
 | File | Xem trên | Ghi chú |
 |---|---|---|
-| `dashboard-laptop-it.html` | Máy tính (double-click), Android (mở bằng **Chrome**) | Đầy đủ chức năng: chọn kỳ, chọn nhóm hàng, tìm kiếm |
-| `dashboard-laptop-it.pdf` | **Mọi thiết bị**, kể cả iPhone/iPad, mở thẳng trong Zalo | Ảnh chụp 4 trang chính theo kỳ "Từ đầu năm", không bấm chọn được |
+| `Nganh-Hang-Laptop-IT.html` | Máy tính (double-click), Android (mở bằng **Chrome**) | Đầy đủ chức năng: chọn kỳ, chọn nhóm hàng, tìm kiếm |
+| `Nganh-Hang-Laptop-IT.pdf` | **Mọi thiết bị**, kể cả iPhone/iPad, mở thẳng trong Zalo | Ảnh chụp 4 trang chính theo kỳ "Từ đầu năm", không bấm chọn được |
 
 - iPhone/iPad **không chạy được** file HTML khi mở từ Zalo, Mail hay ứng dụng Tệp (chỉ xem trước). File sẽ hiện hướng dẫn thay vì trang trống. Hãy gửi bản PDF, hoặc mở HTML bằng ứng dụng *Documents by Readdle*.
 - Đây là số liệu nội bộ: chỉ gửi qua kênh nội bộ của công ty, không đăng lên nơi công khai.

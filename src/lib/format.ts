@@ -27,6 +27,14 @@ export const tienDu = (v: number) => nf(0).format(Math.round(v)) + ' ₫'
 export const so = (v: number | null | undefined) => (v == null ? '–' : nf(0).format(v))
 export const pt = (r: number | null | undefined, d = 1) => (r == null ? '–' : nf(d).format(r * 100) + '%')
 
+/** % thay đổi gọn: dưới 10% giữ 1 số lẻ; 10–999% bỏ số lẻ; từ +1.000% trở lên ghi "×N" (gấp N lần) */
+export function ptDau(r: number | null | undefined) {
+  if (r == null || !isFinite(r)) return '–'
+  const p = r * 100
+  if (p >= 1000) return '×' + nf(1 + r >= 10 ? 0 : 1).format(1 + r)
+  return (p > 0 ? '+' : '') + nf(Math.abs(p) < 10 ? 1 : 0).format(p) + '%'
+}
+
 export function ngay(s: string | null | undefined) {
   if (!s) return ''
   const p = s.split('-')

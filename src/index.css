@@ -143,13 +143,60 @@ section {
     background-position: -200% 0;
   }
 }
+/* biểu tượng KPI trong ô màu riêng (màu đặt qua biến --chip) */
+.kpi-ic {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  color: var(--chip, var(--s1));
+  background: color-mix(in srgb, var(--chip, var(--s1)) 14%, transparent);
+}
+.kpi-ic svg {
+  width: 16px;
+  height: 16px;
+}
+/* dải đầu trang: điều khiển trên nền xanh đậm */
+.dai-dau select option {
+  color: #0b0b0b;
+}
+
+/* chuyển động nhẹ: các thẻ hiện dần khi đổi trang */
+@keyframes vao {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.trang-vao > * {
+  animation: vao 0.38s ease both;
+}
+.trang-vao > *:nth-child(2) {
+  animation-delay: 0.04s;
+}
+.trang-vao > *:nth-child(3) {
+  animation-delay: 0.08s;
+}
+.trang-vao > *:nth-child(4) {
+  animation-delay: 0.12s;
+}
+.trang-vao > *:nth-child(n + 5) {
+  animation-delay: 0.16s;
+}
 @media (prefers-reduced-motion: reduce) {
-  .skeleton {
+  .skeleton,
+  .trang-vao > * {
     animation: none;
   }
 }
 .recharts-wrapper,
-.recharts-surface {
+.recharts-surface,
+.recharts-wrapper *:focus {
   outline: none;
 }
 .recharts-cartesian-axis-tick text {
