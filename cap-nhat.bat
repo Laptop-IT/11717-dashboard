@@ -27,6 +27,12 @@ if errorlevel 1 (
   python -m pip install --user openpyxl
 )
 
+python -c "import cryptography, pypdf" >nul 2>nul
+if errorlevel 1 (
+  echo Dang cai thu vien khoa file ^(cryptography, pypdf^)...
+  python -m pip install --user cryptography pypdf
+)
+
 python -I scripts\xu_ly_du_lieu.py --cau-hinh cau-hinh.json --mo
 if errorlevel 1 (
   echo.

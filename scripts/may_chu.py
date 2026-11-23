@@ -130,14 +130,18 @@ def tao_handler(tt, file_html, file_cau_hinh, cong):
                 return
             duong = self.path.split("?", 1)[0]
             if duong == "/":
-                if os.path.exists(file_html):
-                    with open(file_html, "rb") as f:
+                # có danh sách người xem: file gửi đi bị khóa, trên máy này mở bản không khóa
+                mo = os.path.join(os.path.dirname(file_html), "_bo-nho-tam", "xem-tren-may.html")
+                mo = mo if os.path.exists(mo) else file_html
+                if os.path.exists(mo):
+                    with open(mo, "rb") as f:
                         self._gui(200, "text/html; charset=utf-8", f.read())
                 else:
                     trang = TRANG_CHUA_CO.format(ten=os.path.basename(file_html))
                     self._gui(200, "text/html; charset=utf-8", trang.encode("utf-8"))
             elif duong == "/pdf":
-                pdf = os.path.splitext(file_html)[0] + ".pdf"
+                pdf = os.path.join(os.path.dirname(file_html), "_bo-nho-tam", "xem-tren-may.pdf")
+                pdf = pdf if os.path.exists(pdf) else os.path.splitext(file_html)[0] + ".pdf"
                 if os.path.exists(pdf):
                     with open(pdf, "rb") as f:
                         self._gui(200, "application/pdf", f.read())
@@ -174,9 +178,13 @@ def tao_handler(tt, file_html, file_cau_hinh, cong):
 
 
 def ghi_nhat_ky_ra_file(thu_muc):
-    """Chạy ẩn bằng pythonw thì không có cửa sổ: ghi thông báo vào file _may-chu.log."""
+    """Chạy ẩn bằng pythonw thì không có cửa sổ: ghi thông báo vào _bo-nho-tam/may-chu.log."""
+    thu_muc = os.path.join(thu_muc, "_bo-nho-tam")
     os.makedirs(thu_muc, exist_ok=True)
-    f = open(os.path.join(thu_muc, "_may-chu.log"), "a", encoding="utf-8", buffering=1)
+    cu = os.path.join(os.path.dirname(thu_muc), "_may-chu.log")  # vị trí cũ
+    if os.path.exists(cu):
+        os.replace(cu, os.path.join(thu_muc, "may-chu.log")) if not os.path.exists(os.path.join(thu_muc, "may-chu.log")) else os.remove(cu)
+    f = open(os.path.join(thu_muc, "may-chu.log"), "a", encoding="utf-8", buffering=1)
     sys.stdout = sys.stderr = f
     print(f"\n--- Khởi động {dt.datetime.now().isoformat(timespec='seconds')} ---")
 

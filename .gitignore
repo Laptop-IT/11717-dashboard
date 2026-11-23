@@ -200,3 +200,6 @@ anh-chup/
 
 # Cấu hình riêng của Claude Code trên máy
 .claude/
+
+# Python
+__pycache__/

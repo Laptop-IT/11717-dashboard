@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "du-lieu-mau": "python -I scripts/tao_du_lieu_mau.py && python -I scripts/xu_ly_du_lieu.py --nguon du-lieu-mau --bo-nho-tam .bo-nho-tam-mau --json-ra public/data/du-lieu-mau.json --html-ra demo/dashboard-mau.html --du-lieu-mau",
+    "du-lieu-mau": "python -I scripts/tao_du_lieu_mau.py && python -I scripts/xu_ly_du_lieu.py --nguon du-lieu-mau --bo-nho-tam .bo-nho-tam-mau --html-ra demo/dashboard-mau.html --du-lieu-mau",
     "cap-nhat": "python -I scripts/xu_ly_du_lieu.py --cau-hinh cau-hinh.json",
     "kiem-tra": "python -I scripts/kiem_tra_bao_mat.py"
   },

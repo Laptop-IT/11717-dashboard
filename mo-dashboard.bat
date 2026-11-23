@@ -22,6 +22,12 @@ if errorlevel 1 (
   python -m pip install --user openpyxl
 )
 
+python -c "import cryptography, pypdf" >nul 2>nul
+if errorlevel 1 (
+  echo Dang cai thu vien khoa file ^(cryptography, pypdf^)...
+  python -m pip install --user cryptography pypdf
+)
+
 rem Chay may chu AN trong nen (khong co cua so) va mo http://localhost:8717
 rem Neu may chu da chay san thi chi mo trinh duyet. Them --khong-mo de khong mo trinh duyet (dung khi tu chay luc bat may).
 start "" pythonw -I scripts\may_chu.py --cau-hinh cau-hinh.json %*
