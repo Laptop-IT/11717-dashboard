@@ -81,6 +81,14 @@ svg.i{width:18px;height:18px;flex-shrink:0;fill:none;stroke:currentColor;stroke-
 .search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
 .search input::placeholder{color:var(--muted)}
 .spacer{flex:1}
+.btn-cap-nhat{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);display:inline-flex;align-items:center;gap:6px;color:var(--ink-2);font:inherit;font-size:13px;font-weight:550;white-space:nowrap;flex-shrink:0}
+.btn-cap-nhat:hover:not(:disabled){background:var(--hover);color:var(--ink)}
+.btn-cap-nhat:disabled{cursor:progress;color:var(--ink)}
+.btn-cap-nhat svg{width:16px;height:16px}
+.btn-cap-nhat.dang svg{animation:quay 1s linear infinite}
+.btn-cap-nhat.loi{border-color:#dc2626;color:#dc2626}
+@keyframes quay{to{transform:rotate(360deg)}}
+@media (max-width:640px){.btn-cap-nhat .chu{display:none}.btn-cap-nhat{width:36px;padding:0;justify-content:center}}
 .avatar{width:34px;height:34px;border-radius:50%;background:var(--surface-2);border:1px solid var(--border);display:grid;place-items:center;font-size:12px;font-weight:650;color:var(--ink-2);flex-shrink:0}
 
 .content{width:100%;max-width:1440px;margin:0 auto;padding:24px;display:flex;flex-direction:column;gap:16px}
@@ -484,6 +492,7 @@ html.ban-in body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
         <input id="tim-chung" type="search" placeholder="Tìm sản phẩm, mã, thương hiệu…" autocomplete="off" aria-label="Tìm kiếm">
       </label>
       <div class="spacer"></div>
+      <button class="btn-cap-nhat" id="btn-cap-nhat" hidden title="Đọc lại file Excel và cập nhật dashboard"></button>
       <button class="icon-btn" id="btn-giao-dien" aria-label="Đổi giao diện sáng/tối" title="Đổi giao diện sáng/tối"></button>
       <div class="avatar" title="Người xem">QL</div>
     </header>
@@ -632,6 +641,7 @@ html.ban-in body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 
   // ------------------------------------------------------------ biểu tượng (SVG nhúng sẵn, theo bộ Lucide)
   var IC = {
+    refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
     banknote: '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
     wallet: '<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
     cart: '<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
@@ -768,6 +778,38 @@ html.ban-in body{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   $('btn-menu').addEventListener('click', function () { moMenu(true); });
   $('btn-dong-menu').addEventListener('click', function () { moMenu(false); });
   $('overlay').addEventListener('click', function () { moMenu(false); });
+
+  // ------------------------------------------------------------ nút "Cập nhật dữ liệu"
+  // Chỉ hiện khi mở qua máy chủ trên máy này (mo-dashboard.bat → http://localhost:8717).
+  // Mở bằng double-click file hoặc gửi cho người khác thì nút không hiện.
+  (function () {
+    var b = $('btn-cap-nhat');
+    if (!/^https?:$/.test(location.protocol) || !/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return;
+    function dat(trangThai, chu, tieuDe) {
+      b.className = 'btn-cap-nhat' + (trangThai ? ' ' + trangThai : '');
+      b.disabled = trangThai === 'dang';
+      b.innerHTML = icon('refresh') + '<span class="chu">' + esc(chu) + '</span>';
+      b.title = tieuDe || 'Đọc lại file Excel và cập nhật dashboard';
+    }
+    function theoDoi() {
+      fetch('/trang-thai', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+        var cuoi = s.nhatKy.length ? s.nhatKy[s.nhatKy.length - 1] : '';
+        if (s.dangChay) { dat('dang', 'Đang cập nhật…', cuoi); setTimeout(theoDoi, 1500); return; }
+        if (s.thanhCong) { dat('dang', 'Xong, đang tải lại…'); location.reload(); return; }
+        dat('loi', 'Cập nhật lỗi – thử lại', s.nhatKy.slice(-8).join('\n'));
+        alert('Cập nhật KHÔNG thành công:\n\n' + s.nhatKy.slice(-8).join('\n'));
+      }).catch(function () { dat('loi', 'Mất kết nối máy chủ', 'Chạy lại mo-dashboard.bat'); });
+    }
+    b.addEventListener('click', function () {
+      dat('dang', 'Đang cập nhật…');
+      fetch('/cap-nhat', { method: 'POST', headers: { 'X-Cap-Nhat': '1' } }).then(theoDoi)
+        .catch(function () { dat('loi', 'Mất kết nối máy chủ', 'Chạy lại mo-dashboard.bat'); });
+    });
+    dat('', 'Cập nhật dữ liệu');
+    b.hidden = false;
+    // nếu đang có lần cập nhật chạy dở (bấm ở tab khác) thì theo dõi luôn
+    fetch('/trang-thai', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) { if (s.dangChay) theoDoi(); }).catch(function () {});
+  })();
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') moMenu(false); });
 
   // ------------------------------------------------------------ chuyển trang

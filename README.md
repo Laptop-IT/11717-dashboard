@@ -128,6 +128,18 @@ Cũng có thể chạy bằng lệnh:
 npm run cap-nhat
 ```
 
+### Một link cố định + nút "Cập nhật dữ liệu"
+
+**Double-click `mo-dashboard.bat`.** Trình duyệt mở link cố định **http://localhost:8717** (lưu vào dấu trang để lần sau mở nhanh).
+
+- Trên thanh trên cùng có nút **Cập nhật dữ liệu**: bấm vào là script đọc lại file Excel (giống `cap-nhat.bat`), xong thì trang tự tải lại với số liệu mới. Đang cập nhật thì nút hiện "Đang cập nhật…"; di chuột lên nút để xem đang đọc tới file nào.
+- Máy chủ chạy **ẩn trong nền** (không có cửa sổ), link dùng được cho tới khi tắt máy hoặc chạy `tat-dashboard.bat`. Báo "can't reach this page" / "refused to connect" nghĩa là máy chủ chưa chạy: double-click `mo-dashboard.bat` lại. Double-click khi máy chủ đang chạy thì chỉ mở thêm tab, không chạy trùng.
+- Thông báo của máy chủ và các lần cập nhật được ghi vào `thuMucKetQua\_may-chu.log`.
+- Chỉ mở được **trên máy này** (máy chủ chỉ nghe ở 127.0.0.1), máy khác trong mạng không vào được.
+- http://localhost:8717/pdf mở bản PDF mới nhất.
+- Mở file HTML bằng double-click hoặc gửi cho người khác thì **không** có nút cập nhật (nút chỉ hiện khi mở qua link localhost).
+- Muốn máy chủ tự chạy khi bật máy (để link luôn mở được): bấm `Win + R`, gõ `shell:startup`, rồi đặt vào thư mục vừa mở một file `.vbs` (lưu dạng Unicode) gồm dòng `CreateObject("WScript.Shell").Run """<đường dẫn>\mo-dashboard.bat"" --khong-mo", 0, False`. Không dùng shortcut `.lnk` được nếu đường dẫn có chữ tiếng Việt có dấu. Muốn bỏ tự chạy thì xóa file `.vbs` đó.
+
 Lỗi thường gặp:
 
 | Thông báo | Cách xử lý |
@@ -194,9 +206,12 @@ Trên máy này đã cài sẵn git hook `pre-commit`: mỗi lần commit sẽ t
 ├─ du-lieu-mau/            File CSV mẫu (số liệu giả, cùng 50 cột như dữ liệu thật)
 ├─ scripts/
 │   ├─ xu_ly_du_lieu.py    Đọc Excel/CSV → số liệu tổng hợp → JSON + HTML
+│   ├─ may_chu.py          Máy chủ trên máy này cho link cố định + nút cập nhật
 │   ├─ tao_du_lieu_mau.py  Sinh dữ liệu mẫu giả
 │   └─ kiem_tra_bao_mat.py Kiểm tra không có dữ liệu thật trước khi push
 ├─ cap-nhat.bat            Double-click để cập nhật dashboard thật
+├─ mo-dashboard.bat        Double-click để mở link cố định http://localhost:8717 (có nút cập nhật)
+├─ tat-dashboard.bat       Tắt máy chủ chạy ẩn của link trên
 └─ cau-hinh.example.json   Mẫu file cấu hình (copy thành cau-hinh.json)
 ```
 
