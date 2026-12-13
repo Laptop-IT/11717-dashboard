@@ -1,7 +1,10 @@
 {
   "thuMucDuLieu": "C:\\duong-dan\\toi\\thu-muc\\du-lieu-that",
+  "thuMucTSKB": "C:\\duong-dan\\toi\\thu-muc\\Cap-nhat-TSKB",
   "thuMucKetQua": "C:\\duong-dan\\NGOAI-repo\\dashboard-that",
   "tenFileHtml": "Nganh-Hang-Laptop-IT.html",
   "taoPdf": true,
-  "ghiThemJson": false
+  "ghiThemJson": false,
+  "targetTheoDong": "",
+  "tangTruongTarget": 0
 }

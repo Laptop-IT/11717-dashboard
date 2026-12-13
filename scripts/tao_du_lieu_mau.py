@@ -10,6 +10,7 @@ import datetime as dt
 import math
 import os
 import random
+import re
 import sys
 
 THU_MUC_GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -23,8 +24,13 @@ COT = ['Mã sản phẩm', 'Tên sản phẩm', 'Tên sản phẩm của hãng',
        'Mã yêu cầu xuất', 'Tên khách hàng', 'Kho tạo', 'Kho xuất', 'Giá nhập mua', 'Ngày nhận hàng',
        'Nhà cung cấp', 'MÃ KHO', 'Vùng', 'Tỉnh/TP', 'Khu vực trên BCNB', 'Ngành hàng', 'Nhóm hàng',
        'Thương hiệu', 'TTLT.NHÓM SIÊU THỊ', 'DÒNG SẢN PHẨM', 'CHIP', 'GEN', 'CORE', 'RAM', 'Ổ CỨNG', 'SIZE',
-       'CARD', 'SẢN PHẨM', 'CON/COM', 'CHI TIẾT.AI', 'CHI TIẾT.PMH OFFICE', 'Online offline.Online/Offline',
+       'CARD', 'SẢN PHẨM', 'CON/COM', 'CHI TIẾT.AI', 'CHI TIẾT.PHÂN KHÚC', 'CHI TIẾT.PMH OFFICE', 'Online offline.Online/Offline',
        'DOANH THU CUỐI', 'MỐC', 'DAY', 'MONTH', 'TUẦN', 'THỨ', 'Mã kho tạo', 'YEAR']
+
+def phan_khuc(gia):
+    """Phân khúc theo giá bán (đồng, đã gồm VAT)."""
+    return "Entry" if gia < 17_000_000 else "Mid" if gia < 24_000_000 else "Hi-End" if gia < 29_000_000 else "Premium"
+
 
 THUONG_HIEU_LAPTOP = ["Aurora", "Nimbus", "Vertex", "Kestrel", "Orion", "Lumen", "Zenith"]
 THUONG_HIEU_IT = ["Inkwell", "Papyra", "Vistaro", "Pixelia"]
@@ -55,28 +61,53 @@ def tao_san_pham(r):
             size = r.choice(['14"', '15.6"', '16"'])
             gia = r.randint(11, 32 if gaming else 26) * 1_000_000 + r.choice([490_000, 990_000])
             ten = f"Laptop {th} {r.choice(dong_may)} {r.randint(13, 16)}{chr(65 + j)}"
+            card = r.choices(["3050", "4050", "4060", "5050", "5060", "5070"], [30, 25, 10, 15, 12, 8])[0] if gaming else ("MX570" if r.random() < 0.08 else "")
             ds.append(dict(ma=str(ma), ten=ten, nganh="Laptop", nhom="Laptop", th=th, gia=gia, trong_so=r.uniform(1, 6),
-                           chip=chip, ram=ram, ai=ai, size=size, sp="Gaming" if gaming else "Non Gaming"))
+                           chip=chip, ram=ram, ai=ai, size=size, sp="Gaming" if gaming else "Non Gaming", card=card))
             ma += 1
-    # IT
-    for th, nhom, ten_loai, gia_min, gia_max in [
-        ("Inkwell", "Máy in, Fax", "Máy in laser", 2, 7), ("Papyra", "Máy in, Fax", "Máy in phun", 3, 6),
-        ("Vistaro", "Màn hình, Máy tính để bàn", "Màn hình", 2, 9), ("Pixelia", "Màn hình, Máy tính để bàn", "Màn hình", 3, 12),
-        ("Vistaro", "Máy tính nguyên bộ", "PC văn phòng", 8, 18), ("Inkwell", "Hộp mực, giấy in", "Hộp mực", 0.4, 1.2),
-        ("Zenith", "Màn hình, Máy tính để bàn", "Màn hình", 2, 8), ("Kestrel", "Máy in, Fax", "Máy in laser", 2, 5),
-        ("Nimbus", "Máy tính nguyên bộ", "PC gaming", 15, 30), ("Papyra", "Hộp mực, giấy in", "Giấy in", 0.1, 0.3),
-    ]:
-        for j in range(r.randint(2, 4)):
-            gia = int(r.uniform(gia_min, gia_max) * 1_000_000 // 10_000 * 10_000)
-            size = r.choice(['23.8"', '24.5"', '27"', '34"']) if ten_loai == "Màn hình" else None
-            ds.append(dict(ma=str(ma), ten=f"{ten_loai} {th} M{r.randint(100, 999)}", nganh="IT", nhom=nhom, th=th, gia=gia,
-                           trong_so=r.uniform(0.6, 2.5), chip=None, ram=None, ai=None, size=size, sp=None))
-            ma += 1
+    # IT: tên sản phẩm có cấu trúc giống dữ liệu thật để thử phân loại theo tên
+    # (vài tên cố ý không ghi loại, vd. "Máy in Inkwell HL-2450DW", để lớp suy luận đoán theo sản phẩm cùng dòng)
+    IT = [
+        ("Máy in, Fax", "Inkwell", "Máy in Laser Inkwell HL-2300D/đơn năng", 2.6, None),
+        ("Máy in, Fax", "Inkwell", "Máy in laser Inkwell HL-2360DW wifi/đơn năng", 3.4, None),
+        ("Máy in, Fax", "Inkwell", "Máy in Inkwell HL-2450DW/Trắng", 3.9, None),
+        ("Máy in, Fax", "Inkwell", "Máy in laser đa năng Inkwell DCP-B760DW wifi (In/Scan/Copy)", 5.9, None),
+        ("Máy in, Fax", "Papyra", "Máy in phun màu Papyra T-310 đa năng (In/Scan/Copy)/Đen", 3.5, None),
+        ("Máy in, Fax", "Papyra", "Máy in phun màu Papyra T-530DW đa năng (In/Scan/Copy/Wifi)", 4.8, None),
+        ("Máy in, Fax", "Papyra", "Máy in Papyra T-730DW (In/Scan/Copy)", 5.6, None),
+        ("Máy in, Fax", "Kestrel", "Máy in nhiệt Kestrel N43 Bluetooth/Trắng", 1.9, None),
+        ("Màn hình, Máy tính để bàn", "Vistaro", 'Màn hình máy tính Vistaro VP24 23.8"FHD/IPS/100Hz/1ms/HDMI', 2.4, "Non Gaming"),
+        ("Màn hình, Máy tính để bàn", "Vistaro", 'Màn hình máy tính Vistaro VP27 27"FHD/IPS/100Hz/5ms/HDMI', 3.1, "Non Gaming"),
+        ("Màn hình, Máy tính để bàn", "Vistaro", 'Màn hình máy tính Vistaro VG27Q 27"2K/IPS/165Hz/1ms/HDMI/DP', 5.9, "Gaming"),
+        ("Màn hình, Máy tính để bàn", "Pixelia", 'Màn hình máy tính Pixelia PX22 21.45"FHD/VA/120Hz/1ms/HDMI', 1.9, "Non Gaming"),
+        ("Màn hình, Máy tính để bàn", "Pixelia", 'Màn hình máy tính Pixelia PX25G 24.5"FHD/IPS/180Hz/1ms/HDMI/DP', 3.6, "Gaming"),
+        ("Màn hình, Máy tính để bàn", "Pixelia", 'Màn hình máy tính Pixelia PX27U 27"4K/IPS/60Hz/5ms/HDMI', 7.9, "Đồ họa"),
+        ("Màn hình, Máy tính để bàn", "Zenith", 'Màn hình máy tính Zenith ZO27 27"2K/OLED/240Hz/0.03ms/HDMI/DP', 15.9, "Gaming"),
+        ("Màn hình, Máy tính để bàn", "Zenith", 'Màn hình máy tính Zenith ZM24 23.8"FHD/144Hz/1ms/HDMI', 2.9, "Gaming"),
+        ("Máy tính nguyên bộ", "Vistaro", "Máy tính nguyên bộ Vistaro D5 i5 12400/16GB/512GB/KB/Mouse/Win11", 12.9, None),
+        ("Máy tính nguyên bộ", "Vistaro", 'Máy tính để bàn AIO Vistaro A24 i3 1215U/8GB/256GB/23.8"F/WLKB/WLMouse', 10.9, None),
+        ("Máy tính nguyên bộ", "Nimbus", "MiniPC Nimbus N1 N100/8GB/256GB/Win11", 5.5, None),
+        ("Máy tính nguyên bộ", "Nimbus", "Nimbus N1 Pro i3 1215U/8GB/256GB/Đen", 6.9, None),
+        ("Máy tính nguyên bộ", "Nimbus", "Máy tính nguyên bộ Nimbus G7 i7 13700F/16GB/1TB/RTX4060 8GB/Win11", 27.9, None),
+        ("Hộp mực, giấy in", "Inkwell", "Hộp mực Inkwell TN-230 (HL-23xx/DCP-B7xx)", 0.9, None),
+        ("Hộp mực, giấy in", "Papyra", "Mực in phun Papyra BT-500 Đen (T-xxx)", 0.25, None),
+        ("Hộp mực, giấy in", "Papyra", "Mực in phun Papyra BT-500 Xanh (T-xxx)", 0.22, None),
+        ("Hộp mực, giấy in", "Papyra", "Giấy in Papyra A4 70gsm 500 tờ", 0.09, None),
+    ]
+    for nhom, th, ten, gia_tr, loai in IT:
+        gia = int(gia_tr * r.uniform(0.95, 1.05) * 1_000_000 // 10_000 * 10_000)
+        m = re.search(r'(\d{2}(?:\.\d+)?)"', ten) if nhom.startswith("Màn hình") else None
+        ds.append(dict(ma=str(ma), ten=ten, nganh="IT", nhom=nhom, th=th, gia=gia,
+                       trong_so=r.uniform(0.6, 2.5), chip=None, ram=None, ai=None, size=(m.group(1) + '"') if m else None, sp=loai))
+        ma += 1
     # Phần mềm
-    for ten, gia in [("Phần mềm Officium Gia đình 1 năm", 990_000), ("Phần mềm Officium Cá nhân 1 năm", 790_000),
-                     ("Phần mềm Officium Doanh nghiệp", 2_490_000)]:
+    for ten, gia, ts in [("Officium 365 Personal 1 năm 1 user Key Online", 790_000, 6.0),
+                         ("Officium Home 2024 Retail Online", 2_390_000, 2.5),
+                         ("Officium 365 Family 1 năm 6 users Key Online", 990_000, 1.2),
+                         ("Officium Win Home 11 64-bit Online", 2_990_000, 0.3),
+                         ("Officium Home & Business 2024 Retail Key", 5_990_000, 0.1)]:
         ds.append(dict(ma=str(ma), ten=ten, nganh="Software", nhom="Software (số Lượng)", th="Officium", gia=gia,
-                       trong_so=4.0, chip=None, ram=None, ai=None, size=None, sp=None))
+                       trong_so=ts, chip=None, ram=None, ai=None, size=None, sp=None))
         ma += 1
     return ds
 
@@ -140,8 +171,9 @@ def main():
                 'Tỉnh/TP': ch["tinh"], 'Khu vực trên BCNB': ch["kv"], 'Ngành hàng': sp["nganh"], 'Nhóm hàng': sp["nhom"],
                 'Thương hiệu': sp["th"], 'TTLT.NHÓM SIÊU THỊ': ch["loai"], 'DÒNG SẢN PHẨM': "",
                 'CHIP': sp["chip"] or "", 'GEN': "", 'CORE': "", 'RAM': sp["ram"] or "", 'Ổ CỨNG': "512GB" if sp["chip"] else "",
-                'SIZE': sp["size"] or "", 'CARD': "", 'SẢN PHẨM': sp["sp"] or "",
+                'SIZE': sp["size"] or "", 'CARD': sp.get("card") or "", 'SẢN PHẨM': sp["sp"] or "",
                 'CON/COM': "Consumer" if sp["chip"] else "", 'CHI TIẾT.AI': sp["ai"] or "",
+                'CHI TIẾT.PHÂN KHÚC': phan_khuc(sp["gia"]) if sp["chip"] else "",
                 'CHI TIẾT.PMH OFFICE': r.choice(["Có", "Không"]) if sp["chip"] else "",
                 'Online offline.Online/Offline': kenh, 'DOANH THU CUỐI': round(gia_ban * sl, 4),
                 'MỐC': (d - dt.date(d.year, 1, 1)).days, 'DAY': d.day, 'MONTH': d.month,

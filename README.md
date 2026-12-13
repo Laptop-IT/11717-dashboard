@@ -31,7 +31,7 @@ Các trang:
 | Báo cáo | **Tổng quan** (Doanh thu, Nhóm hàng & khu vực, Cơ cấu, Sản phẩm) | Điểm nhấn, thẻ KPI, biểu đồ doanh thu, nhóm hàng (xổ ra hãng), phân khúc giá (xổ ra hãng), khu vực, cơ cấu doanh thu & laptop (gaming, AI, chip, RAM), bảng sản phẩm |
 | Phân tích | **Siêu thị** | Doanh thu ngành hàng TB mỗi siêu thị theo loại shop, top/bottom 20 siêu thị, siêu thị tăng/giảm mạnh nhất so với cùng kỳ, danh sách siêu thị |
 | Phân tích | **Xu hướng & mùa vụ** | Doanh thu theo tháng các năm chồng lên nhau, doanh thu TB theo thứ, hệ số mùa vụ theo tháng, bản đồ nhiệt theo ngày |
-| Phân tích | **Chuyên sâu nhóm hàng** | Bấm vào tên nhóm ở tiêu đề để chọn nhóm (Laptop, Máy in, Màn hình…). KPI của nhóm, tỷ trọng thương hiệu và doanh thu theo tháng, cơ cấu, kích thước màn hình (nếu có), giá bán TB theo thương hiệu, bảng sản phẩm của nhóm. Riêng Laptop có thêm tỷ trọng AI PC, Gaming, Chip, RAM |
+| Phân tích | **Chuyên sâu nhóm hàng** | Bấm vào tên nhóm ở tiêu đề để chọn nhóm (Laptop, Máy in, Màn hình…). KPI của nhóm, tỷ trọng thương hiệu và doanh thu theo tháng, cơ cấu, kích thước màn hình (nếu có), giá bán TB theo thương hiệu, bảng sản phẩm của nhóm. Riêng Laptop có thêm tỷ trọng AI PC, Gaming, Phân khúc (Entry/Mid/Hi-End/Premium), Chip, RAM |
 
 > ⚠️ **Repo này chỉ chứa mã nguồn và DỮ LIỆU MẪU (số liệu giả).**
 > Dữ liệu thật và mọi file tạo ra từ dữ liệu thật **không bao giờ** được đưa lên GitHub.
@@ -109,6 +109,8 @@ Ví dụ:
 }
 ```
 
+`thuMucChepThem` (tùy chọn): danh sách thư mục nhận thêm một bản HTML (+ PDF) sau mỗi lần cập nhật, ví dụ `["C:\\Users\\ten\\Dropbox\\Bao cao"]`; chép lỗi chỉ cảnh báo, không hỏng lượt cập nhật.
+
 `taoPdf`: `true` để tạo thêm bản PDF (cần có Microsoft Edge hoặc Google Chrome trên máy), `false` để bỏ qua.
 
 **Mục tiêu doanh thu (tùy chọn):** thêm `mucTieu` vào `cau-hinh.json` để thẻ Doanh thu hiện thanh tiến độ so với mục tiêu năm (xem ở kỳ "Từ đầu năm"). Số tính bằng đồng; có thể đặt cho tổng và từng nhóm hàng:
@@ -121,6 +123,12 @@ Ví dụ:
 
 Hoặc chỉ đặt tổng: `"mucTieu": { "2026": 6500000000000 }`.
 
+**Theo dõi target theo Hãng / Nhóm hàng / Vùng** (mục "Theo dõi target" trang Tổng quan, tháng này và cả năm):
+- `targetTheoDong`: đường dẫn file Excel target, để **ngoài repo**. Rỗng = tạm lấy target bằng thực tế cùng kỳ năm trước.
+  Sheet đầu có các cột `Chiều` (Tổng / Hãng / Nhóm hàng / Vùng), `Dòng` (tên như trên dashboard; Tổng để trống), `Kỳ` (`2026` = cả năm, `2026-Q4` = quý, `2026-12` = tháng), `Doanh thu` (đồng), `Số lượng`. Dòng nào không có trong file thì dùng cùng kỳ năm trước.
+- `tangTruongTarget`: khi dùng cùng kỳ năm trước, cộng thêm tỷ lệ này (0 = 100% cùng kỳ, 0.1 = cùng kỳ +10%).
+- Ngưỡng kiểm thử dự báo, ngưỡng đèn: đầu file `scripts/theo_doi.py`.
+
 (Trong file JSON, dấu `\` phải viết thành `\\`.)
 
 ### Hằng ngày
@@ -129,7 +137,7 @@ Hoặc chỉ đặt tổng: `"mucTieu": { "2026": 6500000000000 }`.
 
 1. Đọc mọi file `.xlsx` / `.csv` trong thư mục dữ liệu. Chỉ đọc, không sửa, không chép, không di chuyển file gốc.
 2. Cộng gộp số liệu. Tên khách hàng, IMEI và mã đơn **không** được đưa vào dashboard.
-3. Tạo file `Nganh-Hang-Laptop-IT.html` trong `thuMucKetQua` rồi tự mở ra.
+3. Tạo trong `thuMucKetQua` (rồi tự mở ra) file `Nganh-Hang-Laptop-IT.html` (tên cố định, mỗi lần cập nhật ghi đè bản trước).
 4. Tạo thêm `Nganh-Hang-Laptop-IT.pdf` để gửi cho người xem bằng điện thoại (xem mục "Gửi dashboard cho người khác").
 5. **Không commit, không push gì cả.**
 
@@ -146,12 +154,14 @@ npm run cap-nhat
 **Double-click `mo-dashboard.bat`.** Trình duyệt mở link cố định **http://localhost:8717** (lưu vào dấu trang để lần sau mở nhanh).
 
 - Trên thanh trên cùng có nút **Cập nhật dữ liệu**: bấm vào là script đọc lại file Excel (giống `cap-nhat.bat`), xong thì trang tự tải lại với số liệu mới. Đang cập nhật thì nút hiện "Đang cập nhật…"; di chuột lên nút để xem đang đọc tới file nào.
+- Máy chủ tự dựng lại (trễ ~1–2 phút) mỗi khi bot đổ số xuất file tạm trong ngày (`Dữ liệu thật\Trong ngày\trong-ngay_*.xlsx`) hoặc file tháng (`Cập nhật TSKB\xxx`). Ô **Hôm nay (tạm)** ở Tổng quan lấy file tạm mới nhất, so với cùng giờ 7 ngày trước; số tạm không cộng vào doanh thu, target hay dự báo.
 - Máy chủ chạy **ẩn trong nền** (không có cửa sổ), link dùng được cho tới khi tắt máy hoặc chạy `tat-dashboard.bat`. Báo "can't reach this page" / "refused to connect" nghĩa là máy chủ chưa chạy: double-click `mo-dashboard.bat` lại. Double-click khi máy chủ đang chạy thì chỉ mở thêm tab, không chạy trùng.
 - Thông báo của máy chủ và các lần cập nhật được ghi vào `thuMucKetQua\_bo-nho-tam\may-chu.log`.
 - Chỉ mở được **trên máy này** (máy chủ chỉ nghe ở 127.0.0.1), máy khác trong mạng không vào được.
 - http://localhost:8717/pdf mở bản PDF mới nhất.
 - Mở file HTML bằng double-click hoặc gửi cho người khác thì **không** có nút cập nhật (nút chỉ hiện khi mở qua link localhost).
 - Muốn máy chủ tự chạy khi bật máy (để link luôn mở được): bấm `Win + R`, gõ `shell:startup`, rồi đặt vào thư mục vừa mở một file `.vbs` (lưu dạng Unicode) gồm dòng `CreateObject("WScript.Shell").Run """<đường dẫn>\mo-dashboard.bat"" --khong-mo", 0, False`. Không dùng shortcut `.lnk` được nếu đường dẫn có chữ tiếng Việt có dấu. Muốn bỏ tự chạy thì xóa file `.vbs` đó.
+- Bộ canh chung (tác vụ Windows **"Canh chung cac bot"**, `Claude\_canh_chung\`, thay task riêng cũ "Dashboard Laptop-IT - canh" đã tắt 03/12/2026) gọi `may_chu.py --canh` mỗi 10 phút: nếu máy chủ bị tắt giữa chừng thì bật lại chạy ẩn, đang chạy thì không làm gì (không ghi thêm vào log). Muốn bỏ: xoá mục Dashboard
 
 Lỗi thường gặp:
 
@@ -165,16 +175,23 @@ Lỗi thường gặp:
 
 `Mã sản phẩm`, `Tên sản phẩm`, `Ngày xuất`, `Số lượng`, `Giá vốn`, `Hình thức xuất`, `Mã yêu cầu xuất`, `Khu vực trên BCNB`, `Ngành hàng`, `Nhóm hàng`, `Thương hiệu`, `CHIP`, `RAM`, `CHI TIẾT.AI`, `Online offline.Online/Offline`, `DOANH THU CUỐI`, `MÃ KHO`, `Kho xuất`, `TTLT.NHÓM SIÊU THỊ`, `Tỉnh/TP`, `SẢN PHẨM`, `SIZE`. Các cột khác được bỏ qua.
 
+Cột không bắt buộc (thiếu thì bỏ qua): `VAT`, `CHI TIẾT.PHÂN KHÚC`.
+
+Dòng có cột `Nhóm hàng` để trống **không được tính** vào dashboard (vd. các mã trạm sạc Ecoflow chưa được gán nhóm). Số dòng bị bỏ in ra khi cập nhật: "bỏ qua … dòng không có Nhóm hàng".
+
 Khi script được nâng cấp để đọc thêm cột, lần chạy đầu tiên sau đó sẽ tự đọc lại toàn bộ file (khoảng 6 phút).
 
 Cách tính:
 
 - **Doanh thu** = tổng cột `DOANH THU CUỐI`
 - **Giá bán TB** = doanh thu ÷ số lượng (lãi gộp / giá vốn không đưa vào dashboard)
-- **Phân khúc giá**: theo `Giá bán` của từng dòng (hoặc doanh thu ÷ số lượng nếu trống)
+- **Phân khúc giá**: theo giá **đã gồm VAT** của từng dòng = `Giá bán` × (1 + `VAT`%) (vd. 17.305.556 × 1,08). `Giá bán` trống thì dùng doanh thu ÷ số lượng
+- **Laptop AI**: cột `CHI TIẾT.AI`; mọi giá trị trừ "Laptop thường" / "Non AI" được tính là laptop AI (AI Ready, RTX AI PC, Copilot+ PC…)
+- **Phân khúc** (Entry / Mid / Hi-End / Premium): cột `CHI TIẾT.PHÂN KHÚC`, chỉ tính cho laptop
 - **Tỷ trọng laptop gaming**: doanh thu laptop có `SẢN PHẨM` = Gaming ÷ doanh thu laptop
 - **Số lượng** = tổng `Số lượng` (dòng âm là hàng trả lại, đã được trừ)
 - **Số đơn** = số `Mã yêu cầu xuất` khác nhau có số lượng dương
+- **Vùng Online**: đơn online (cột `Online/Offline` = Online, hoặc cột này trống mà `Hình thức xuất` có chữ "online") tách khỏi vùng của siêu thị xuất hàng, gom thành một khu vực riêng; các vùng còn lại không gồm đơn online. Bấm vào Vùng Online: xem theo tỉnh/thành của kho xuất. Trang **Siêu thị** vẫn tính cả đơn online của siêu thị
 - **Trả góp** = dòng có `Hình thức xuất` chứa chữ "trả góp"
 - **Siêu thị**: theo cột `MÃ KHO`; "TB mỗi siêu thị" chỉ tính siêu thị có doanh thu trong kỳ
 - **Hệ số mùa vụ**: doanh thu TB mỗi ngày của tháng ÷ doanh thu TB mỗi ngày của cả năm
@@ -232,6 +249,26 @@ Lệnh này còn so mã và tên sản phẩm trong repo với dữ liệu thậ
 
 Trên máy này đã cài sẵn git hook `pre-commit`: mỗi lần commit sẽ tự chạy kiểm tra và **chặn commit** nếu phát hiện vấn đề.
 
+### Tự động push cuối tuần
+
+Tác vụ Windows **"Dashboard Laptop-IT - push cuoi tuan"** chạy `scripts/tu_dong_push.py` vào **Chủ Nhật lúc 10:00** (máy tắt lúc đó thì chạy ngay khi bật máy). Script chỉ commit + push khi **mọi** điều kiện đều đạt, sai một điều là dừng, không push gì:
+
+1. Đúng repo `Laptop-IT/11717-dashboard`, nhánh `main`, tên/email commit là Laptop-IT + email ẩn.
+2. Chỉ có file trong danh sách cho phép (mã nguồn, hướng dẫn, dữ liệu mẫu); có file lạ là dừng.
+3. `kiem_tra_bao_mat.py` đạt và đã so được với dữ liệu thật.
+4. Phần thay đổi không chứa email cá nhân, tên tài khoản cũ, đường dẫn trên máy.
+5. GitHub không có commit mới hơn máy (không bao giờ ghi đè / force push).
+
+Kết quả mỗi lần chạy ghi ở `thuMucKetQua\_bo-nho-tam\tu-dong-push.log`. Chạy thử (không push): `python -I scripts/tu_dong_push.py --thu`. Tắt tự động push: mở **Task Scheduler**, xóa hoặc tắt (Disable) tác vụ trên.
+
+### Kiểm chứng số liệu (đo lường – đối chiếu)
+
+Không tin con số chỉ vì dashboard hiện ra. Có 3 lớp kiểm chứng:
+
+1. **Mỗi lần cập nhật dữ liệu** – kiểm tra nhanh tự động: cộng chéo (tổng theo ngày = tổng theo nhóm hàng), ngày không có doanh thu trong 60 ngày gần nhất, phân loại sản phẩm chưa chắc chắn. Có vấn đề thì dashboard hiện dòng **"Cần kiểm tra"** đỏ ở đầu trang.
+2. **Tối Chủ nhật 20:00** – tác vụ Windows **"Dashboard Laptop-IT - doi chieu toi Chu nhat"** chạy `scripts/doi_chieu.py --cap-nhat`: đọc thẳng file Excel gốc bằng **code riêng** (không dùng chung với dashboard), tự cộng lại ~280 chỉ số (doanh thu, số lượng, trả góp, online, nhóm hàng, khu vực, khoảng giá, chip, Laptop AI, gaming, phân khúc, card đồ họa; 3 kỳ: từ đầu năm / 30 ngày / 7 ngày, so cùng kỳ năm trước; kèm kỳ liền kề 30 ngày / 7 ngày trước đó — dùng trong bảng chi tiết nhóm hàng, khu vực) và so với số dashboard tính ra, rồi cập nhật dashboard. Kết quả: `thuMucKetQua\doi-chieu\bao-cao-<ngày>.txt` (từng dòng ĐẠT / LỆCH). Dashboard hiện **"✓ Đã đối chiếu dữ liệu gốc …: khớp N/N chỉ số"**; có chỉ số lệch thì hiện cảnh báo đỏ; quá 8 ngày chưa đối chiếu thì hiện "Chưa đối chiếu tuần này". Chạy tay: `python -I scripts/doi_chieu.py` (khoảng 6 phút).
+3. **Tối Chủ nhật 21:30 mỗi tuần** – lịch Claude **"Review tuần Dashboard Laptop-IT"** (sau bước đối chiếu 20:00): đọc kết quả đối chiếu, đọc lại toàn bộ câu chữ trên dashboard như sếp đọc, tra cứu sản phẩm mới chưa rõ loại (`thuMucKetQua\phan-loai\kiem-tra-phan-loai.csv`), xem các bất thường (siêu thị / nhóm hàng tăng đột biến, nhãn sai trong file nguồn) và làm ít nhất một cải tiến có kiểm chứng. Báo cáo: `thuMucKetQua\review\<ngày>.md`. Lịch này không commit, không push.
+
 ---
 
 ## 7. Cấu trúc thư mục
@@ -243,7 +280,9 @@ Trên máy này đã cài sẵn git hook `pre-commit`: mỗi lần commit sẽ t
 ├─ demo/dashboard-mau.html Bản HTML một file với dữ liệu mẫu
 ├─ du-lieu-mau/            File CSV mẫu (số liệu giả, cùng 50 cột như dữ liệu thật)
 ├─ scripts/
-│   ├─ xu_ly_du_lieu.py    Đọc Excel/CSV → số liệu tổng hợp → JSON + HTML
+│   ├─ xu_ly_du_lieu.py    Chạy cập nhật: đọc → tổng hợp → JSON + HTML (+ việc nền)
+│   ├─ xu_ly_doc_nguon.py  Đọc Excel/CSV, ghép file tháng, bộ nhớ đệm
+│   ├─ xu_ly_tinh_toan.py  Số liệu tổng hợp cho dashboard
 │   ├─ may_chu.py          Máy chủ trên máy này cho link cố định + nút cập nhật
 │   ├─ khoa_du_lieu.py     Khóa HTML/PDF bằng ID + mật khẩu từng người
 │   ├─ nguoi_xem.py        Quản lý danh sách người xem trong cau-hinh.json
