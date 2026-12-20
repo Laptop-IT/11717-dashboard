@@ -165,12 +165,13 @@ NHOM = [
             ), None),
             ("pc_cpu", "CPU", _theo_tu_khoa(
                 ("Core Ultra", r"\bultra\s?\d"),
+                ("Core i9 · Ryzen 9", r"\bi9\b|\bi9[\s-]|core\s?9\b|\br9\b|ryzen\s?9"),
                 ("Core i7 · Ryzen 7", r"\bi7\b|\bi7[\s-]|core\s?7\b|\br7\b|ryzen\s?7"),
                 ("Core i5 · Ryzen 5", r"\bi5\b|\bi5[\s-]|core\s?5\b|\br5\b|ryzen\s?5"),
                 ("Core i3 · Ryzen 3", r"\bi3\b|\bi3[\s-]|core\s?3\b|\br3\b|ryzen\s?3"),
                 ("Intel N / Celeron", r"\bn\d{2,3}\b|celeron|pentium"),
             ), None),
-            ("pc_card", "Card đồ họa", _theo_tu_khoa(("Card rời", r"\brtx\b|\bgtx\b|\brx\s?\d{3,4}\b|\barc\s?a\d")), "Card tích hợp"),
+            ("pc_card", "Card đồ họa", _theo_tu_khoa(("Card rời", r"\b[rg]tx(\s?\d|\b)|\brx\s?\d{3,4}\b|\barc\s?a\d")), "Card tích hợp"),
         ],
     },
     {
@@ -191,7 +192,7 @@ THU_TU = {
     "mh_dpg": ["HD", "Full HD", "2K", "3K (siêu rộng)", "4K", "5K trở lên"],
     "mh_hz": ["≤100Hz", "120–144Hz", "165Hz+"],
     "lt_card": ["Card tích hợp", "MX / Radeon", "RTX 20xx", "RTX 30xx", "RTX 40xx", "RTX 50xx", "RTX 60xx"],
-    "pc_cpu": ["Intel N / Celeron", "Core i3 · Ryzen 3", "Core i5 · Ryzen 5", "Core i7 · Ryzen 7", "Core Ultra"],
+    "pc_cpu": ["Intel N / Celeron", "Core i3 · Ryzen 3", "Core i5 · Ryzen 5", "Core i7 · Ryzen 7", "Core i9 · Ryzen 9", "Core Ultra"],
 }
 
 

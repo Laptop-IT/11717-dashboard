@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # chạy kèm -I
 import ghep_du_lieu  # noqa: E402  ghép file tháng + bảng tra (thay Power Query)
 import theo_doi  # noqa: E402
 
-PHIEN_BAN_BO_NHO_TAM = 19  # 14: tách "Vùng Online", siêu thị có thêm phần online; 15: gộp tên tỉnh cũ về 34 tỉnh mới; 16: hàng đã sử dụng tách mã sản phẩm riêng; 17: thông tin sản phẩm/siêu thị lấy theo ngày bán mới nhất; 19: thêm số theo giờ (so ô Hôm nay tạm)
+PHIEN_BAN_BO_NHO_TAM = 22  # 14: tách "Vùng Online", siêu thị có thêm phần online; 15: gộp tên tỉnh cũ về 34 tỉnh mới; 16: hàng đã sử dụng tách mã sản phẩm riêng; 17: thông tin sản phẩm/siêu thị lấy theo ngày bán mới nhất; 19: thêm số theo giờ (so ô Hôm nay tạm); 20: số theo giờ tách theo hãng, thêm theo vùng; 22: chiều miền (vùng|tỉnh) và sản phẩm theo vùng, đơn online vào Vùng Online
 
 COT = {
     "ma_sp": "Mã sản phẩm",
@@ -62,9 +62,10 @@ def khoang_gia(gia):
     return KHOANG_GIA[-1][1]
 
 # Các chiều phân tích, cộng theo (ngày, nhóm hàng, thương hiệu, giá trị) để trình duyệt lọc tự do.
-# "laptop": chỉ tính trên dòng có Ngành hàng = Laptop. Cột None: tính riêng (khoảng giá).
+# "laptop": chỉ tính trên dòng có Ngành hàng = Laptop. Cột None: tính riêng (khoảng giá, miền).
 CHIEU = {
     "kv": {"cot": "khu_vuc", "laptop": False},
+    "mien": {"cot": None, "laptop": False},  # "vùng|tỉnh": như chiều khu vực, tỉnh theo kho xuất
     "kenh": {"cot": "kenh", "laptop": False},
     "kg": {"cot": None, "laptop": False},
     "size": {"cot": "size", "laptop": False},
@@ -79,7 +80,7 @@ TACH_NHOM = "\t"
 NGANH_DSD = "Đã sử dụng"
 HAU_TO_DSD = "|ĐSD"
 VUNG_ONLINE = theo_doi.VUNG_ONLINE
-SO_NGAY_CHI_TIET = 180  # số ngày gần nhất giữ chi tiết từng ngày (cho 7/30/90 ngày và kỳ liền trước)
+SO_NGAY_CHI_TIET = 180  # số ngày gần nhất giữ chi tiết từng ngày (cho 7/30 ngày, tháng đang dở và kỳ liền trước)
 
 
 def in_ra(*a):
@@ -220,7 +221,10 @@ def tong_hop_dong(tieu_de, cac_dong, ten):
     # chiều -> ngày -> "nhóm<TAB>thương hiệu<TAB>giá trị" -> [dt, sl]
     chieu = {k: defaultdict(lambda: defaultdict(lambda: [0.0, 0.0])) for k in CHIEU}
     sp = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0, 0.0]))
-    gio = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0]))  # ngày -> "nhóm<TAB>giờ" -> [dt, sl] (so ô Hôm nay tạm cùng giờ)
+    sp_vung = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0]))  # ngày -> "vùng<TAB>mã" -> [dt, sl] (hitlist theo miền)
+    # so ô Hôm nay tạm cùng giờ: ngày -> "nhóm<TAB>thương hiệu<TAB>giờ" -> [dt, sl]; gio_vung: ngày -> "vùng<TAB>giờ" -> [dt, sl]
+    gio = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0]))
+    gio_vung = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0]))
     ch = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0, 0.0, 0.0, 0.0]))  # siêu thị theo ngày: dt, sl, von, dt online, sl online
     # thông tin sản phẩm / siêu thị: giữ bản của ngày bán mới nhất (xem chon_moi_nhat)
     thong_tin_sp, ngay_tt_sp, thong_tin_ch, ngay_tt_ch = {}, {}, {}, {}
@@ -264,10 +268,11 @@ def tong_hop_dong(tieu_de, cac_dong, ten):
         khoa_gb = nhom + TACH_NHOM + hang
         g = goc[d][khoa_gb]
         g[0] += dthu; g[1] += sl
+        vung = VUNG_ONLINE if la_online else chu(dong[ix["khu_vuc"]]) or "Chưa phân loại"  # như chiều khu vực
         h = gio_cua(dong[ix["ngay"]])
         if h is not None:
-            gh = gio[d][nhom + TACH_NHOM + str(h)]
-            gh[0] += dthu; gh[1] += sl
+            for gh in (gio[d][khoa_gb + TACH_NHOM + str(h)], gio_vung[d][vung + TACH_NHOM + str(h)]):
+                gh[0] += dthu; gh[1] += sl
         if tra_gop:
             g[2] += dthu
         if la_online:
@@ -289,6 +294,8 @@ def tong_hop_dong(tieu_de, cac_dong, ten):
                 gt = kenh or "Chưa phân loại"
             elif k == "kv" and la_online:
                 gt = VUNG_ONLINE
+            elif k == "mien":
+                gt = vung + "|" + (chuan_tinh(chu(dong[ix["tinh"]])) or "Chưa phân loại")
             else:
                 gt = kg if cfg["cot"] is None else (chu(lay(dong, cfg["cot"])) or "Chưa phân loại")
             c = chieu[k][d][khoa_gb + TACH_NHOM + gt]
@@ -297,6 +304,8 @@ def tong_hop_dong(tieu_de, cac_dong, ten):
         ma = (chu(dong[ix["ma_sp"]]) or "?") + (HAU_TO_DSD if nganh == NGANH_DSD else "")
         s = sp[d][ma]
         s[0] += dthu; s[1] += sl; s[2] += von
+        s = sp_vung[d][vung + TACH_NHOM + ma]
+        s[0] += dthu; s[1] += sl
         chon_moi_nhat(thong_tin_sp, ngay_tt_sp, ma, d,
                       [chu(dong[ix["ten_sp"]]) or ma, nganh or "", chu(dong[ix["thuong_hieu"]]) or "", nhom,
                        chu(dong[ix["phan_khuc"]]) or "", chu(lay(dong, "card")) or ""])
@@ -322,7 +331,9 @@ def tong_hop_dong(tieu_de, cac_dong, ten):
         "goc": {d: {g: lam_tron(v) + [len(don_goc[d][g])] for g, v in m.items()} for d, m in goc.items()},
         "chieu": {k: {d: {g: lam_tron(v) for g, v in m.items()} for d, m in dm.items()} for k, dm in chieu.items()},
         "sanPham": {d: {ma: lam_tron(v) for ma, v in m.items()} for d, m in sp.items()},
+        "sanPhamVung": {d: {k: lam_tron(v) for k, v in m.items()} for d, m in sp_vung.items()},
         "gio": {d: {k: lam_tron(v) for k, v in m.items()} for d, m in gio.items()},
+        "gioVung": {d: {k: lam_tron(v) for k, v in m.items()} for d, m in gio_vung.items()},
         "thongTinSanPham": thong_tin_sp,
         "ngayThongTinSanPham": ngay_tt_sp,
         "cuaHang": {d: {ma: lam_tron(v) for ma, v in m.items()} for d, m in ch.items()},

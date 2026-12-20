@@ -33,7 +33,8 @@ from collections import defaultdict
 GOC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHIEU_TEN = {"kv": "Vùng", "kenh": "Kênh", "kg": "Khoảng giá (giá bán gồm VAT)", "size": "Kích thước màn hình",
              "chip": "Chip laptop", "ram": "RAM laptop", "ai": "Laptop AI", "pk": "Gaming / Non Gaming",
-             "pkct": "Phân khúc laptop (Entry/Mid/Hi-End/Premium)"}
+             "pkct": "Phân khúc laptop (Entry/Mid/Hi-End/Premium)",
+             "mien": "Vùng|tỉnh (đơn online vào Vùng Online, tỉnh theo kho xuất)"}
 CHI_LAPTOP = {"chip", "ram", "ai", "pk", "pkct"}  # chiều chỉ tính dòng ngành Laptop
 BI_DANH_THEO = {"nhom-hang": "nhom", "nhomhang": "nhom", "thuong-hieu": "hang", "hang-sx": "hang", "vung": "kv",
                 "khu-vuc": "kv", "online": "kenh", "khoang-gia": "kg", "phan-khuc-gia": "kg", "gia": "kg",
@@ -709,7 +710,7 @@ def lenh_thong_tin(e, a):
     m, dm = e.meta, e.dm
     nguon(e)
     print(f"Dữ liệu từ {ngay_vn(e.dau)} đến {ngay_vn(e.cuoi_ngay)}. Tiền là doanh thu (cột DOANH THU CUỐI), không có lãi gộp/giá vốn.")
-    print("Chi tiết từng ngày: 180 ngày gần nhất + 90 ngày cùng kỳ năm trước; ngoài ra chỉ có số theo tháng (tổng/nhóm/hãng thì luôn có từng ngày).")
+    print("Chi tiết từng ngày: 180 ngày gần nhất + cùng kỳ năm trước của 30 ngày gần nhất / tháng đang dở; ngoài ra chỉ có số theo tháng (tổng/nhóm/hãng thì luôn có từng ngày).")
     print("Nhóm hàng: " + "; ".join(f"{n} (ngành {dm['nganh'][i]})" for i, n in enumerate(dm["nhom"])))
     print("Hãng: " + ", ".join(dm["hang"]))
     for k in CHIEU_TEN:
@@ -794,7 +795,7 @@ def lenh_hom_nay(e, a):
           "chỉ tính dòng đã có nhóm hàng; so với " +
           (f"{moc} = mức giữa của {len(ss)} {thu} trước ({', '.join(ngay_vn(dt.date.fromisoformat(d)) for d in ss)}; "
            + ("bỏ ngày cao nhất và thấp nhất, trung bình 2 ngày còn lại" if len(ss) == 4 else "trung bình các ngày có")
-           + "; số chốt, tính riêng từng nhóm rồi cộng)" if ss else "– (không có số cùng thứ 4 tuần trước)"))
+           + "; số chốt, tính riêng từng nhóm / hãng rồi cộng)" if ss else "– (không có số cùng thứ 4 tuần trước)"))
     chon = {e.dm["nhom"][khop(e.dm["nhom"], q, "nhóm hàng", BI_DANH_NHOM)] for q in tach(a.nhom)}
     T = [0, 0, 0, 0]
     for n, d, s, d0, s0, hang in hn["nhom"]:
@@ -803,8 +804,8 @@ def lenh_hom_nay(e, a):
             continue
         print(f"- {n}: {tien(d * dv)}, SL {so(s)}" + (f" | {moc} {tien(d0 * dv)}, SL {so(s0)}; {tang(d, d0)}" if d0 is not None else ""))
         if chon:
-            for h, hd, hs in hang:
-                print(f"    · {h}: {tien(hd * dv)}, SL {so(hs)}")
+            for h, hd, hs, hd0, hs0 in hang:
+                print(f"    · {h}: {tien(hd * dv)}, SL {so(hs)}" + (f" | {moc} {tien(hd0 * dv)}, SL {so(hs0)}; {tang(hd, hd0)}" if hd0 is not None else ""))
     if not chon:
         print(f"TỔNG TẠM: {tien(T[0] * dv)}, SL {so(T[1])}" + (f" | {moc} {tien(T[2] * dv)}, SL {so(T[3])}; {tang(T[0], T[2])}" if ss else ""))
 

@@ -14,22 +14,22 @@ Tính năng chung: sidebar điều hướng (mở/đóng trên điện thoại),
 **Bộ lọc (bản HTML)** – dùng chung cho mọi trang, chuyển trang vẫn giữ, và **chọn được nhiều** cùng lúc:
 
 - **Nhóm hàng** (vd. Laptop + Máy in) và **Hãng** (chỉ hiện các hãng có bán trong nhóm đang chọn).
-- **Thời gian**: nút 7 ngày / 30 ngày / 90 ngày / Từ đầu năm / 12 tháng, **hoặc** chọn **Năm** và **Tháng** (vd. tháng 9 + 10 + 11 của năm 2025 và 2026). Chọn Năm/Tháng thì nút kỳ tự bỏ chọn và ngược lại. Không chọn năm = năm mới nhất; không chọn tháng = cả năm.
+- **Thời gian**: nút 7 ngày / 30 ngày / Từ đầu năm, **hoặc** chọn **Năm** và **Tháng** (vd. tháng 9 + 10 + 11 của năm 2025 và 2026). Chọn Năm/Tháng thì nút kỳ tự bỏ chọn và ngược lại. Không chọn năm = năm mới nhất; không chọn tháng = cả năm.
 - Thẻ KPI, biểu đồ, siêu thị so với **cùng kỳ năm trước**.
-- Ô **"Điểm nhấn"** so với **kỳ liền trước**: 7 ngày ↔ 7 ngày trước đó, 30 ngày ↔ 30 ngày trước đó, các tháng chọn liền nhau ↔ cùng số tháng ngay trước (T9–T11 ↔ T6–T8), tháng không liền nhau ↔ tháng ngay trước từng tháng; Từ đầu năm / 12 tháng / cả năm ↔ cùng kỳ năm trước.
+- Ô **"Điểm nhấn"** so với **kỳ liền trước**: 7 ngày ↔ 7 ngày trước đó, 30 ngày ↔ 30 ngày trước đó, các tháng chọn liền nhau ↔ cùng số tháng ngay trước (T9–T11 ↔ T6–T8), tháng không liền nhau ↔ tháng ngay trước từng tháng; Từ đầu năm / cả năm ↔ cùng kỳ năm trước.
 - **Tỷ trọng laptop gaming** nằm trong thẻ "Cơ cấu laptop", ngay dưới Laptop AI (trang Tổng quan và Chuyên sâu Laptop).
 - **Phân khúc giá** (… 25–30 tr, 30–35 tr, Trên 35 tr): bấm vào một khoảng giá để xổ ra các hãng trong khoảng giá đó.
-- Trang **Siêu thị** lọc theo nhóm hàng; khi lọc theo hãng, số siêu thị vẫn tính theo nhóm hàng (có ghi chú trên trang).
+- Phần siêu thị (trong trang **Theo miền**) lọc theo nhóm hàng; khi lọc theo hãng, số siêu thị vẫn tính theo nhóm hàng (có ghi chú trên trang).
 - Dashboard **không có lãi gộp / giá vốn**.
 
-Số liệu ngày lẻ (7/30/90 ngày, kỳ liền trước) có chi tiết cho 180 ngày gần nhất và 90 ngày cùng kỳ năm trước; các kỳ khác tính theo tháng trọn vẹn.
+Số liệu ngày lẻ (7/30 ngày, kỳ liền trước) có chi tiết cho 180 ngày gần nhất và cùng kỳ năm trước của 30 ngày gần nhất / tháng đang dở; các kỳ khác tính theo tháng trọn vẹn.
 
 Các trang:
 
 | Nhóm | Trang | Nội dung |
 |---|---|---|
 | Báo cáo | **Tổng quan** (Doanh thu, Nhóm hàng & khu vực, Cơ cấu, Sản phẩm) | Điểm nhấn, thẻ KPI, biểu đồ doanh thu, nhóm hàng (xổ ra hãng), phân khúc giá (xổ ra hãng), khu vực, cơ cấu doanh thu & laptop (gaming, AI, chip, RAM), bảng sản phẩm |
-| Phân tích | **Siêu thị** | Doanh thu ngành hàng TB mỗi siêu thị theo loại shop, top/bottom 20 siêu thị, siêu thị tăng/giảm mạnh nhất so với cùng kỳ, danh sách siêu thị |
+| Phân tích | **Theo miền** | Chọn miền ở ô "Miền" cạnh ô "Hãng" (tick được nhiều miền, có ô tìm, nút "Bỏ chọn (tất cả)" / "Xong"; không chọn = toàn quốc) hoặc bấm vào miền trên bản đồ để chọn / bỏ: KPI cộng gộp các miền đang chọn, so sánh các miền (bản đồ Việt Nam tô theo miền, không chia tỉnh, có đường kẻ ngăn miền; mọi miền hiện tên và %; Online là ô riêng; màu đậm dần theo thứ hạng tỷ trọng hoặc theo tăng giảm cùng kỳ), tỉnh/thành (chỉ tính siêu thị; đơn online là một dòng Online riêng, không cộng vào tỉnh của kho xuất), thương hiệu và nhóm hàng bán tốt (kèm tỷ trọng và so cùng kỳ), bảng tỷ trọng: mỗi miền chiếm bao nhiêu % của từng nhóm hàng toàn quốc (bấm nhóm xổ ra hãng); miền chỉ có 1 tỉnh (HCM) hiện thẻ "Điểm mạnh của miền" thay thẻ tỉnh, hitlist sản phẩm; cuối trang là phần siêu thị của miền: doanh thu TB mỗi siêu thị theo loại shop, top/bottom 20, siêu thị tăng/giảm mạnh nhất, danh sách siêu thị (chỉ tính bán tại siêu thị, không gồm đơn online). Vùng Online không có siêu thị |
 | Phân tích | **Xu hướng & mùa vụ** | Doanh thu theo tháng các năm chồng lên nhau, doanh thu TB theo thứ, hệ số mùa vụ theo tháng, bản đồ nhiệt theo ngày |
 | Phân tích | **Chuyên sâu nhóm hàng** | Bấm vào tên nhóm ở tiêu đề để chọn nhóm (Laptop, Máy in, Màn hình…). KPI của nhóm, tỷ trọng thương hiệu và doanh thu theo tháng, cơ cấu, kích thước màn hình (nếu có), giá bán TB theo thương hiệu, bảng sản phẩm của nhóm. Riêng Laptop có thêm tỷ trọng AI PC, Gaming, Phân khúc (Entry/Mid/Hi-End/Premium), Chip, RAM |
 
@@ -154,7 +154,7 @@ npm run cap-nhat
 **Double-click `mo-dashboard.bat`.** Trình duyệt mở link cố định **http://localhost:8717** (lưu vào dấu trang để lần sau mở nhanh).
 
 - Trên thanh trên cùng có nút **Cập nhật dữ liệu**: bấm vào là script đọc lại file Excel (giống `cap-nhat.bat`), xong thì trang tự tải lại với số liệu mới. Đang cập nhật thì nút hiện "Đang cập nhật…"; di chuột lên nút để xem đang đọc tới file nào.
-- Máy chủ tự dựng lại (trễ ~1–2 phút) mỗi khi bot đổ số xuất file tạm trong ngày (`Dữ liệu thật\Trong ngày\trong-ngay_*.xlsx`) hoặc file tháng (`Cập nhật TSKB\xxx`). Ô **Hôm nay (tạm)** ở Tổng quan lấy file tạm mới nhất, so với cùng giờ 7 ngày trước; số tạm không cộng vào doanh thu, target hay dự báo.
+- Máy chủ tự dựng lại (trễ ~1–2 phút) mỗi khi bot đổ số xuất file tạm trong ngày (`Dữ liệu thật\Trong ngày\trong-ngay_*.xlsx`) hoặc file tháng (`Cập nhật TSKB\xxx`). Ô **Hôm nay (tạm)** ở Tổng quan lấy file tạm mới nhất, so từng nhóm, hãng, vùng với mức thường của cùng thứ 4 tuần trước, cùng giờ (bỏ ngày cao nhất và thấp nhất); số tạm không cộng vào doanh thu, target hay dự báo.
 - Máy chủ chạy **ẩn trong nền** (không có cửa sổ), link dùng được cho tới khi tắt máy hoặc chạy `tat-dashboard.bat`. Báo "can't reach this page" / "refused to connect" nghĩa là máy chủ chưa chạy: double-click `mo-dashboard.bat` lại. Double-click khi máy chủ đang chạy thì chỉ mở thêm tab, không chạy trùng.
 - Thông báo của máy chủ và các lần cập nhật được ghi vào `thuMucKetQua\_bo-nho-tam\may-chu.log`.
 - Chỉ mở được **trên máy này** (máy chủ chỉ nghe ở 127.0.0.1), máy khác trong mạng không vào được.
@@ -191,7 +191,7 @@ Cách tính:
 - **Tỷ trọng laptop gaming**: doanh thu laptop có `SẢN PHẨM` = Gaming ÷ doanh thu laptop
 - **Số lượng** = tổng `Số lượng` (dòng âm là hàng trả lại, đã được trừ)
 - **Số đơn** = số `Mã yêu cầu xuất` khác nhau có số lượng dương
-- **Vùng Online**: đơn online (cột `Online/Offline` = Online, hoặc cột này trống mà `Hình thức xuất` có chữ "online") tách khỏi vùng của siêu thị xuất hàng, gom thành một khu vực riêng; các vùng còn lại không gồm đơn online. Bấm vào Vùng Online: xem theo tỉnh/thành của kho xuất. Trang **Siêu thị** vẫn tính cả đơn online của siêu thị
+- **Vùng Online**: đơn online (cột `Online/Offline` = Online, hoặc cột này trống mà `Hình thức xuất` có chữ "online") tách khỏi vùng của siêu thị xuất hàng, gom thành một khu vực riêng; các vùng còn lại không gồm đơn online. Bấm vào Vùng Online: xem theo tỉnh/thành của kho xuất. Số từng siêu thị (trang **Theo miền**, Tổng quan xem theo tỉnh) cũng không gồm đơn online; Tổng quan xem theo tỉnh có một dòng Online riêng
 - **Trả góp** = dòng có `Hình thức xuất` chứa chữ "trả góp"
 - **Siêu thị**: theo cột `MÃ KHO`; "TB mỗi siêu thị" chỉ tính siêu thị có doanh thu trong kỳ
 - **Hệ số mùa vụ**: doanh thu TB mỗi ngày của tháng ÷ doanh thu TB mỗi ngày của cả năm

@@ -23,6 +23,38 @@ MOC_K = (5, 10, 15, 20, 25, 31)    # nhóm số ngày đã qua trong tháng (m�
 NAM_TOI_THIEU = 0.05               # khoảng cuối năm ít nhất ±5% khi còn ≥ nửa năm, hẹp dần về cuối năm
 THANG_KEM = {8, 9}                 # mùa tựu trường: kiểm thử từng lệch 15–25%
 
+# Số thị trường cho cách 3 và 3 kịch bản quý/năm của trang Dự báo (nguồn công khai, không phải số liệu thật của công ty).
+# Kịch bản: luong = số máy × so năm trước, gia = giá bình quân ×, da = phần đà tăng 12 và 3 tháng gần nhất còn giữ
+# (chạy thử 2025–2026: da 0,6 lệch ít nhất; năm 2026 có đợt mua dồn trước khi tăng giá nên không giữ hết đà).
+# Lịch "review-tuan-dashboard-laptop-it" rà khi quá TUOI_KINH_TE ngày: tra nguồn chính thức, sửa số + link + capNhat.
+KINH_TE = {
+    "capNhat": "2026-12-18",
+    "kichBan": {
+        "thap": {"luong": 0.89, "gia": 1.157, "da": 0.25, "moTa": "lượng giảm như IDC, hết đà mua dồn"},
+        "goc": {"luong": 0.95, "gia": 1.157, "da": 0.6, "moTa": "lượng giữa IDC và Counterpoint, đà tăng còn khoảng một nửa"},
+        "cao": {"luong": 1.0, "gia": 1.157, "da": 1.0, "moTa": "lượng đi ngang như Counterpoint, giữ nguyên đà"},
+    },
+    "moTa": "máy tính thế giới 2027: lượng −11% (IDC) đến đi ngang (Counterpoint), giá +16% do thiếu bộ nhớ (IDC); GDP Việt Nam 2027 dự báo 8,2–8,9%, bán lẻ 11 tháng 2026 tăng thực 8,4%",
+    "nguon": [
+        ["GDP 2027 – WB 8,6%, ADB 8,2%, IMF 8,9%, OECD 8,3%", [
+            ["World Bank", "https://www.worldbank.org/en/news/press-release/2026/12/09/viet-nam-set-for-fastest-growth-in-three-decades-wb"],
+            ["ADB", "https://www.adb.org/where-we-work/viet-nam/economy"],
+            ["IMF", "https://www.imf.org/en/news/articles/2026/11/13/pr26361-vietnam-imf-staff-completes-2026-article-iv-mission"],
+            ["OECD", "https://www.oecd.org/en/topics/sub-issues/economic-surveys/viet-nam-economic-snapshot.html"]]],
+        ["Bán lẻ 11 tháng 2026 +13,9% (thực +8,4%)", [
+            ["Cục Thống kê", "https://www.nso.gov.vn/bai-top/2026/12/bao-cao-tinh-hinh-kinh-te-xa-hoi-thang-muoi-mot-va-11-thang-nam-2026/"]]],
+        ["Bán lẻ năm 2025 +9,2%", [
+            ["Cục Thống kê", "https://www.nso.gov.vn/tin-tuc-thong-ke/2026/01/mot-so-net-chinh-tinh-hinh-kinh-te-xa-hoi-quy-iv-va-nam-2025/"]]],
+        ["Laptop 2027: Counterpoint đi ngang, TrendForce giảm một con số", [
+            ["Counterpoint", "https://counterpointresearch.com/de/insights/global-pc-shipments-plunge-21-percent-in-q3-2026"],
+            ["TrendForce", "https://www.trendforce.com/presscenter/news/20261008-13264.html"]]],
+        ["Thị trường PC thế giới 2026 −13,9%, 2027 −11,2%, giá +15,7% do thiếu bộ nhớ (IDC)", [
+            ["IDC", "https://www.idc.com/resource-center/blog/pc-market-enters-volatile-territory-as-memory-shortage-persists-through-2027/"],
+            ["IDC 2027", "https://www.idc.com/resource-center/blog/smartphones-and-pcs-forecast-to-drop-by-double-digits-in-2027/"]]],
+    ],
+}
+TUOI_KINH_TE = 90
+
 
 def black_friday(y):
     d = dt.date(y, 11, 1)
@@ -249,4 +281,8 @@ def tinh(theo_ngay, dau, cuoi):
 
 def canh_bao(cuoi):
     thieu = [y for y in (cuoi.year - 1, cuoi.year, cuoi.year + 1) if y not in TET]
-    return [f"Dự báo: chưa có ngày Tết năm {', '.join(map(str, thieu))} trong scripts/du_bao.py (bảng TET) — dự báo quanh Tết sẽ kém"] if thieu else []
+    cb = [f"Dự báo: chưa có ngày Tết năm {', '.join(map(str, thieu))} trong scripts/du_bao.py (bảng TET) — dự báo quanh Tết sẽ kém"] if thieu else []
+    tuoi = (dt.date.today() - dt.date.fromisoformat(KINH_TE["capNhat"])).days
+    if tuoi > TUOI_KINH_TE:
+        cb.append(f"Dự báo: số thị trường (cách 3, 3 kịch bản) cập nhật {tuoi} ngày trước — cần rà lại KINH_TE trong scripts/du_bao.py")
+    return cb

@@ -99,9 +99,12 @@ def gop(ds_tong_hop):
     goc = defaultdict(lambda: defaultdict(lambda: [0] * 5))       # ngày -> gb -> [dt, sl, tg, ol, đơn]
     chieu = {k: defaultdict(lambda: defaultdict(lambda: [0, 0])) for k in CHIEU}  # chiều -> ngày -> (gb, giá trị) -> [dt, sl]
     sp = defaultdict(lambda: defaultdict(lambda: [0, 0]))
+    sp_vung = defaultdict(lambda: defaultdict(lambda: [0, 0]))  # ngày -> (vùng, mã sản phẩm) -> [dt, sl]
     ch = defaultdict(lambda: defaultdict(lambda: [0, 0, 0, 0]))   # ngày -> (mã kho, số nhóm) -> [dt, sl, dt online, sl online]
     info, ngay_info, info_ch, ngay_info_ch = {}, {}, {}, {}
-    gio = defaultdict(lambda: defaultdict(lambda: [0, 0]))  # ngày -> (nhóm, giờ) -> [dt, sl]; chỉ 28 ngày cuối (mốc 4 tuần của ô Hôm nay)
+    # mốc 4 tuần của ô Hôm nay, chỉ 28 ngày cuối: gio: ngày -> (nhóm, hãng, giờ) -> [dt, sl]; gio_vung: ngày -> (vùng, giờ) -> [dt, sl]
+    gio = defaultdict(lambda: defaultdict(lambda: [0, 0]))
+    gio_vung = defaultdict(lambda: defaultdict(lambda: [0, 0]))
     tu_gio = max((max(th["ngay"]) for th in ds_tong_hop if th["ngay"]), default="")
     tu_gio = (dt.date.fromisoformat(tu_gio) - dt.timedelta(days=27)).isoformat() if tu_gio else ""
     so_dong = 0
@@ -128,13 +131,18 @@ def gop(ds_tong_hop):
             for ma, v in m.items():
                 a = sp[d][ma]
                 a[0] += v[0]; a[1] += v[1]
-        for d, m in th.get("gio", {}).items():
-            if d < tu_gio:
-                continue
+        for d, m in th["sanPhamVung"].items():
             for khoa, v in m.items():
-                n, _, h = khoa.rpartition(TACH_NHOM)
-                a = gio[d][(n, int(h))]
+                a = sp_vung[d][tuple(khoa.split(TACH_NHOM, 1))]
                 a[0] += v[0]; a[1] += v[1]
+        for bang, dich in (("gio", gio), ("gioVung", gio_vung)):
+            for d, m in th[bang].items():
+                if d < tu_gio:
+                    continue
+                for khoa, v in m.items():
+                    *k, h = khoa.split(TACH_NHOM)
+                    a = dich[d][(*k, int(h))]
+                    a[0] += v[0]; a[1] += v[1]
         for ma, v in th["thongTinSanPham"].items():
             chon_moi_nhat(info, ngay_info, ma, th["ngayThongTinSanPham"][ma], v)
         for d, m in th["cuaHang"].items():
@@ -144,7 +152,7 @@ def gop(ds_tong_hop):
                 a[0] += v[0]; a[1] += v[1]; a[2] += v[3]; a[3] += v[4]
         for ma, v in th["thongTinCuaHang"].items():
             chon_moi_nhat(info_ch, ngay_info_ch, ma, th["ngayThongTinCuaHang"][ma], v)
-    return dict(ngay=ngay, goc=goc, chieu=chieu, sp=sp, info=info, ch=ch, info_ch=info_ch, so_dong=so_dong, gio=gio,
+    return dict(ngay=ngay, goc=goc, chieu=chieu, sp=sp, sp_vung=sp_vung, info=info, ch=ch, info_ch=info_ch, so_dong=so_dong, gio=gio, gio_vung=gio_vung,
                 nhom=nhom, hang=hang, gia_tri=gia_tri, gb=gb)
 
 
@@ -239,7 +247,7 @@ def hom_nay_tam(thu_muc, G, cuoi):
     """Số tạm của ngày sau ngày chốt cuối, lấy từ file bot xuất trong ngày (trong-ngay_<yyyy-mm-dd>_<HHmm>.xlsx, bản mới nhất),
     so với mức thường của cùng thứ trong 4 tuần trước, cùng giờ (số chốt): mỗi nhóm lấy 4 ngày, bỏ ngày cao nhất và thấp nhất,
     trung bình 2 ngày giữa (ít hơn 4 ngày thì trung bình các ngày có), để một ngày đột biến (vd. sau Black Friday) không làm lệch.
-    Hãng và vùng chưa có số so sánh. Vùng như chiều khu vực: đơn online vào
+    Hãng và vùng so cùng cách. Vùng như chiều khu vực: đơn online vào
     "Vùng Online", còn lại theo "Khu vực trên BCNB". Doanh thu = Giá bán × SL như cột DOANH THU CUỐI; chỉ tính dòng có Nhóm hàng
     (mã sản phẩm chưa tra được trong ngày thì chưa tính), bỏ Apple như số chốt. Không cộng vào số chốt nào."""
     if not thu_muc or not os.path.isdir(thu_muc):
@@ -266,7 +274,7 @@ def hom_nay_tam(thu_muc, G, cuoi):
         sl = doc_so(r[i_sl])
         kenh = (chu(r[i_kenh]) if i_kenh is not None else "") or ("Online" if i_ht is not None and "online" in (chu(r[i_ht]) or "").lower() else "")
         vung = VUNG_ONLINE if kenh.lower() == "online" else chu(r[i_kv]) or "Chưa phân loại"
-        for a in (nay[chu(r[i_nh])], nay_hang[chu(r[i_nh])][chu(r[i_th]) or "Khác"], nay_vung[vung]):
+        for a in (nay[chu(r[i_nh])], nay_hang[chu(r[i_nh])][chu(r[i_th]) or "Chưa phân loại"], nay_vung[vung]):
             a[0] += doc_so(r[i_gb]) * sl; a[1] += sl
         gh = gio_cua(r[i_ng])
         nay_gio[min(gh if gh is not None else int(hhmm[:2]), 23)] += doc_so(r[i_gb]) * sl
@@ -279,29 +287,35 @@ def hom_nay_tam(thu_muc, G, cuoi):
         ds = ds[1:-1] if len(ds) == 4 else ds
         return sum(ds) / len(ds) if ds else 0.0
 
-    # lũy kế theo nhóm × ngày so sánh: tai[nhóm][ngày] = [dt, sl] đến h:ph (giờ đang dở lấy theo tỷ lệ phút)
-    tai = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0]))
-    luy = defaultdict(lambda: defaultdict(lambda: [0.0] * 25))  # doanh thu lũy kế tại đầu mỗi giờ 0..24
+    def moc_theo(bang, khoa):  # mức thường lũy kế đến h:ph (giờ đang dở lấy theo tỷ lệ phút): {khóa: [dt, sl]}
+        tai = defaultdict(lambda: defaultdict(lambda: [0.0, 0.0]))  # tai[khóa][ngày]; ngày không bán khóa đó tính 0
+        for d in ngay_so:
+            for k, v in G[bang][d].items():
+                w = 1 if k[-1] < h else ph / 60 if k[-1] == h else 0
+                a = tai[khoa(k)][d]
+                a[0] += v[0] * w; a[1] += v[1] * w
+        return {k: [muc_thuong([tai[k][d][i] for d in ngay_so]) for i in (0, 1)] for k in tai}
+
+    moc, moc_hang, moc_vung = moc_theo("gio", lambda k: k[0]), moc_theo("gio", lambda k: k[:2]), moc_theo("gio_vung", lambda k: k[0])
+    luy = defaultdict(lambda: defaultdict(lambda: [0.0] * 25))  # doanh thu lũy kế theo nhóm tại đầu mỗi giờ 0..24
     for d in ngay_so:
-        for (n, gh), v in G["gio"][d].items():
-            w = 1 if gh < h else ph / 60 if gh == h else 0
-            tai[n][d][0] += v[0] * w; tai[n][d][1] += v[1] * w
+        for (n, _, gh), v in G["gio"][d].items():
             for b in range(gh + 1, 25):
                 luy[n][d][b] += v[0]
-    moc = {n: [muc_thuong([tai[n][d][i] for d in ngay_so]) for i in (0, 1)] for n in tai}
     duong_moc = [sum(muc_thuong([luy[n][d][b] for d in ngay_so]) for n in luy) for b in range(25)]
     co = bool(ngay_so)
+
+    def so_moc(m, k):  # [dt mức thường (nghìn), sl mức thường]; không có ngày so sánh → None; khóa không bán ngày nào → 0
+        return [nghin(m[k][0]), round(m[k][1])] if co and k in m else [0, 0] if co else [None, None]
     nhom = sorted(set(nay) | set(moc), key=lambda n: -nay[n][0] if n in nay else 0)
     return {"ngay": ngay, "gio": f"{hhmm[:2]}:{hhmm[2:]}",
             "ngaySoSanh": ngay_so,  # cùng thứ 1–4 tuần trước có số chốt theo giờ; rỗng → không có so sánh
-            # [nhóm, dt tạm (nghìn), sl tạm, dt mức thường cùng giờ, sl mức thường, [[hãng, dt tạm, sl tạm]…]]
-            # (không có ngày so sánh → None; số theo giờ của ngày chốt chỉ có theo nhóm nên hãng không có so sánh)
-            "nhom": [[n, nghin(nay[n][0]), round(nay[n][1]),
-                      nghin(moc[n][0]) if co and n in moc else 0 if co else None,
-                      round(moc[n][1]) if co and n in moc else 0 if co else None,
-                      [[h, nghin(v[0]), round(v[1])] for h, v in sorted(nay_hang[n].items(), key=lambda x: -x[1][0])]]
+            # [nhóm, dt tạm (nghìn), sl tạm, dt mức thường cùng giờ, sl mức thường, [[hãng, dt tạm, sl tạm, dt mức thường, sl mức thường]…]]
+            "nhom": [[n, nghin(nay[n][0]), round(nay[n][1]), *so_moc(moc, n),
+                      [[t, nghin(v[0]), round(v[1]), *so_moc(moc_hang, (n, t))] for t, v in sorted(nay_hang[n].items(), key=lambda x: -x[1][0])]]
                      for n in nhom],
-            "vung": [[v, nghin(a[0]), round(a[1])] for v, a in sorted(nay_vung.items(), key=lambda x: -x[1][0])],
+            # [vùng, dt tạm, sl tạm, dt mức thường, sl mức thường]
+            "vung": [[v, nghin(a[0]), round(a[1]), *so_moc(moc_vung, v)] for v, a in sorted(nay_vung.items(), key=lambda x: -x[1][0])],
             # đường lũy kế doanh thu (nghìn) tại đầu mỗi giờ: hôm nay 0..giờ hiện tại, mức thường 0..24 (tổng các nhóm, cùng cách tính)
             "duong": {"nay": [nghin(sum(nay_gio[:b])) for b in range(h + 1)],
                       "moc": [nghin(x) for x in duong_moc] if co else None}}
@@ -323,10 +337,10 @@ def xay_dung_du_lieu(ds_tong_hop,la_du_lieu_mau, ten_nguon, muc_tieu=None, thu_m
     chi_so_ngay = lambda ds: (dt.date.fromisoformat(ds) - dau).days
     chi_so_thang = lambda ds: int(ds[:4]) * 12 + int(ds[5:7]) - 1 - thang0
 
-    # Những ngày giữ chi tiết từng ngày: 180 ngày gần nhất + 90 ngày cùng kỳ năm trước.
+    # Những ngày giữ chi tiết từng ngày: 180 ngày gần nhất + cùng kỳ năm trước của nút 30 ngày và của tháng đang dở.
     # Ngoài các ngày này, trình duyệt dùng số theo tháng (bộ lọc Tháng/Năm luôn là tháng trọn vẹn).
     gan = (cuoi - dt.timedelta(days=SO_NGAY_CHI_TIET - 1), cuoi)
-    nam_truoc = (lui_mot_nam(cuoi) - dt.timedelta(days=89), lui_mot_nam(cuoi))
+    nam_truoc = (lui_mot_nam(min(cuoi - dt.timedelta(days=29), cuoi.replace(day=1))), lui_mot_nam(cuoi))
     chi_tiet = lambda d: gan[0] <= d <= gan[1] or nam_truoc[0] <= d <= nam_truoc[1]
 
     nhom, hang, gb = G["nhom"], G["hang"], G["gb"]
@@ -360,8 +374,8 @@ def xay_dung_du_lieu(ds_tong_hop,la_du_lieu_mau, ten_nguon, muc_tieu=None, thu_m
             C["d"].append(di); C["g"].append(g); C["dt"].append(nghin(v[0])); C["sl"].append(round(v[1]))
             C["tg"].append(nghin(v[2])); C["ol"].append(nghin(v[3])); C["don"].append(v[4])
 
-    def khoi_lai(theo_ngay, lay_khoa, so_cot):
-        """{ngày: {khóa: [số…]}} -> {"M": theo tháng, "N": từng ngày trong các ngày chi tiết}."""
+    def khoi_lai(theo_ngay, lay_khoa, so_cot, co_ngay=True):
+        """{ngày: {khóa: [số…]}} -> {"M": theo tháng, "N": từng ngày trong các ngày chi tiết (co_ngay=False: bỏ, cho nhẹ file)}."""
         thang = defaultdict(lambda: [0] * so_cot)
         M, N = defaultdict(list), defaultdict(list)
         for d, m in theo_ngay.items():
@@ -371,7 +385,7 @@ def xay_dung_du_lieu(ds_tong_hop,la_du_lieu_mau, ten_nguon, muc_tieu=None, thu_m
                 a = thang[(mi,) + lay_khoa(khoa)]
                 for i in range(so_cot):
                     a[i] += v[i]
-                if chi and (v[0] or v[1]):
+                if co_ngay and chi and (v[0] or v[1]):
                     for ten, x in zip(("d",) + COT_KHOA, (di,) + lay_khoa(khoa) + tuple(v[:so_cot])):
                         N[ten].append(x)
         for khoa in sorted(thang):
@@ -396,6 +410,12 @@ def xay_dung_du_lieu(ds_tong_hop,la_du_lieu_mau, ten_nguon, muc_tieu=None, thu_m
     COT_KHOA = ("p", "dt", "sl")
     P = khoi_lai({d: {ma: [nghin(v[0]), round(v[1])] for ma, v in m.items()} for d, m in G["sp"].items()},
                  lambda ma: (so_sp[ma],), 2)
+    # sản phẩm theo vùng của kho xuất (hitlist trang Theo miền): chỉ theo tháng, số theo ngày nặng ~4 MB
+    ten_vung = sorted({k[0] for m in G["sp_vung"].values() for k in m})
+    so_vung = {v: i for i, v in enumerate(ten_vung)}
+    COT_KHOA = ("v", "p", "dt", "sl")
+    PV = khoi_lai({d: {k: [nghin(v[0]), round(v[1])] for k, v in m.items()} for d, m in G["sp_vung"].items()},
+                  lambda k: (so_vung[k[0]], so_sp[k[1]]), 2, co_ngay=False)
     SI = {"d": [], "p": [], "dt": [], "sl": []}  # đơn sỉ: (ngày, sản phẩm) bán ≥ NGUONG_DON_SI cái
     la_phan_mem = lambda ma: len(info.get(ma) or []) > 3 and "software" in str(info[ma][3]).casefold()
     for d in sorted(G["sp"]):
@@ -435,7 +455,7 @@ def xay_dung_du_lieu(ds_tong_hop,la_du_lieu_mau, ten_nguon, muc_tieu=None, thu_m
         st_thang[chi_so_thang(d)].append(d)
     ST = {"M": {str(mi): gom_st(ds) for mi, ds in sorted(st_thang.items())}, "R": []}
     khoang = []
-    for n_ngay in (7, 30, 90):
+    for n_ngay in (7, 30):
         tu = cuoi - dt.timedelta(days=n_ngay - 1)
         khoang += [(tu, cuoi), (lui_mot_nam(tu), lui_mot_nam(cuoi))]
     khoang.append((lui_mot_nam(cuoi).replace(day=1), lui_mot_nam(cuoi)))  # phần đầu tháng cuối, năm trước
@@ -474,6 +494,8 @@ def xay_dung_du_lieu(ds_tong_hop,la_du_lieu_mau, ten_nguon, muc_tieu=None, thu_m
             "canhBao": kiem_tra_nhanh(G, tom_tat_pl, cuoi) + du_bao.canh_bao(cuoi) + td.pop("canhBao"),
             # dự báo cuối tháng / cuối năm, cùng phạm vi số thực tế: {"Tổng": {...}, "Laptop": {...}} (xem tinh_du_bao)
             "duBao": tinh_du_bao(G, dau, cuoi),
+            # số kinh tế cho cách 3 của trang Dự báo, kèm ngày cập nhật và nguồn (sửa trong scripts/du_bao.py)
+            "kinhTe": du_bao.KINH_TE,
             # theo dõi target tháng / năm theo hãng, nhóm hàng, vùng (xem scripts/theo_doi.py)
             "theoDoi": td,
             # số tạm hôm nay từ file bot xuất trong ngày (xem hom_nay_tam); None nếu chưa có file mới hơn ngày chốt
@@ -486,10 +508,12 @@ def xay_dung_du_lieu(ds_tong_hop,la_du_lieu_mau, ten_nguon, muc_tieu=None, thu_m
             "nganh": [max(nganh_nhom[i], key=nganh_nhom[i].get) if nganh_nhom.get(i) else "Khác" for i in range(len(ten_nhom))],
             **{k: G["gia_tri"][k].ten for k in tat_ca_chieu},
             "kgThuTu": [t for _, t in KHOANG_GIA],
+            "vungSp": ten_vung,
         },
         "C": C,
         "D": D,
         "P": P,
+        "PV": PV,
         "sp": ds_sp,
         "SI": SI,
         "ST": ST,
